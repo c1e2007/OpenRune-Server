@@ -1,0 +1,41 @@
+// One row of the swap list: its name and swap item, lit when it's the swap being edited.
+// comsub / 4 = row. The server draws every row, starting from row 0.
+[clientscript,ahk_preset](int $row, int $selected, string $name, string $key)
+if ($row = 0) {
+    cc_deleteall(ahk:presets);
+}
+def_int $y = calc($row * 33);
+cc_create(ahk:presets, ^iftype_rectangle, calc($row * 4));
+cc_setposition(0, $y, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(142, 31, ^setsize_abs, ^setsize_abs);
+if ($selected = 1) {
+    cc_setcolour(0x5a4a2f);
+} else {
+    cc_setcolour(~boss_portal_rowcolour($row));
+}
+cc_setfill(true);
+cc_setop(1, "Select");
+cc_setopbase("<col=ff9040><$name></col>");
+cc_create(ahk:presets, ^iftype_text, calc($row * 4 + 1));
+cc_setposition(6, $y, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(130, 17, ^setsize_abs, ^setsize_abs);
+cc_settextfont(p12_full);
+cc_settextshadow(true);
+cc_settextalign(^settextalign_left, ^settextalign_centre, 0);
+cc_setcolour(0xff981f);
+cc_settext($name);
+cc_create(ahk:presets, ^iftype_text, calc($row * 4 + 2));
+cc_setposition(6, calc($y + 15), ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(130, 15, ^setsize_abs, ^setsize_abs);
+cc_settextfont(p11_full);
+cc_settextshadow(true);
+cc_settextalign(^settextalign_left, ^settextalign_centre, 0);
+cc_setcolour(0xc8b48c);
+cc_settext($key);
+if ($selected = 1) {
+    cc_create(ahk:presets, ^iftype_rectangle, calc($row * 4 + 3));
+    cc_setposition(0, $y, ^setpos_abs_left, ^setpos_abs_top);
+    cc_setsize(142, 31, ^setsize_abs, ^setsize_abs);
+    cc_setcolour(0xff981f);
+    cc_setfill(false);
+}

@@ -1,0 +1,29 @@
+# Pet items for the caged pair (npcs in home_city_npcs.toml). Hellpuppy's item for the pet
+# behaviour; the icon is the npc model, which stands on y=0 like an inventory model.
+# Values of 0 are skipped when merging over the inherited item, so 0 angles are written as 1.
+
+[[item]]
+id = "obj.pet_home_caged_man"
+inherit = "obj.hell_pet"
+name = "Caged man"
+examine = "He's coming with you. He still hasn't found his trousers."
+inventoryModel = "models.home_caged_man"
+zoom2d = 1900
+xan2d = 100
+yan2d = 1
+zan2d = 1
+xOffset2d = 1
+yOffset2d = 1
+
+[[item]]
+id = "obj.pet_home_caged_woman"
+inherit = "obj.hell_pet"
+name = "Caged woman"
+examine = "She has asked to speak to your manager."
+inventoryModel = "models.home_caged_woman"
+zoom2d = 1900
+xan2d = 100
+yan2d = 1
+zan2d = 1
+xOffset2d = 1
+yOffset2d = 1

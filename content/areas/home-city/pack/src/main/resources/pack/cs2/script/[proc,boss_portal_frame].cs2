@@ -1,0 +1,13 @@
+// A dark inset panel with a thin bronze edge.
+[proc,boss_portal_frame](component $frame)
+cc_deleteall($frame);
+cc_create($frame, ^iftype_rectangle, 0);
+cc_setposition(0, 0, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(0, 0, ^setsize_minus, ^setsize_minus);
+cc_setcolour(0x5a4a2f);
+cc_setfill(true);
+cc_create($frame, ^iftype_rectangle, 1);
+cc_setposition(1, 1, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(2, 2, ^setsize_minus, ^setsize_minus);
+cc_setcolour(0x1e1810);
+cc_setfill(true);

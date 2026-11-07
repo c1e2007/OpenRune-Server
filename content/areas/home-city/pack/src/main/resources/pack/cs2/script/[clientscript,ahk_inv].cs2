@@ -1,0 +1,2 @@
+[clientscript,ahk_inv](component $grid)
+~ahk_inv_draw($grid);

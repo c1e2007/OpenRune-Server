@@ -1,0 +1,22 @@
+# Copy to panel.properties to change anything for this machine. Everything here is optional:
+# these are the defaults, worked out from where the repo is.
+
+# The JDK used for builds and the server (default: the one running the panel)
+#javaHome=C:/Program Files/Eclipse Adoptium/jdk-21.0.9.10-hotspot
+
+# Sibling folders of the repo by default
+#rsproxDir=C:/path/to/RSProx
+#mapEditorDir=C:/path/to/OSRS-Map-Editor
+
+# Local clientscript bundles for the cache build (default: %APPDATA%/openrune/cs2-local/)
+#cs2Bundles=file:///C:/path/to/cs2-local/
+
+# Build memory. These suit an 8 GB machine; raise them on a bigger one for faster builds.
+#gradleWorkers=2
+#gradleJvm=-Xmx1200m -XX:MaxMetaspaceSize=448m
+
+# Server JVM flags
+#serverJvm=-XX:AutoBoxCacheMax=65535 -Xms512m -Xmx4g -XX:MinHeapFreeRatio=5 -XX:MaxHeapFreeRatio=20 -XX:+G1PeriodicGCInvokesConcurrent -XX:G1PeriodicGCInterval=15000
+
+# Map squares that must never be exported, comma separated
+#neverExport=48_42,98_200,98_201

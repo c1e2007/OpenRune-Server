@@ -1,0 +1,5 @@
+// After the rows: size the list to them and hang the scrollbar on it.
+[clientscript,boss_portal_finish](component $list, component $scrollbar, int $height)
+if_setscrollsize(0, $height, $list);
+if_setscrollpos(0, 0, $list);
+~scrollbar_vertical($scrollbar, $list, "scrollbar_dragger_v2,3", "scrollbar_dragger_v2,0", "scrollbar_dragger_v2,1", "scrollbar_dragger_v2,2", "scrollbar_v2,0", "scrollbar_v2,1");

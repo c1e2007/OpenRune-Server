@@ -1,0 +1,75 @@
+# The caged pair beside the plaza portal. No options, they never move; every so often they cry
+# (content/areas/home-city CagedFolk). Looks: a man and a woman with nothing on, baked by
+# `gradlew :tools:npc-editor:cagedFolk`.
+
+[[npc]]
+id = "npc.home_caged_man"
+name = "Caged man"
+examine = "He has seen things. He has lost his trousers."
+size = 1
+models = ["models.home_caged_man"]
+standAnim = "seq.human_ready"
+walkAnim = "seq.human_walk_f"
+rotateBackAnim = "seq.human_walk_b"
+walkLeftAnim = "seq.human_walk_l"
+walkRightAnim = "seq.human_walk_r"
+moveRestrict = "NoMove"
+timer = 30
+
+[[npc]]
+id = "npc.home_caged_woman"
+name = "Caged woman"
+examine = "She would like to speak to a manager."
+size = 1
+models = ["models.home_caged_woman"]
+standAnim = "seq.human_ready"
+walkAnim = "seq.human_walk_f"
+rotateBackAnim = "seq.human_walk_b"
+walkLeftAnim = "seq.human_walk_l"
+walkRightAnim = "seq.human_walk_r"
+moveRestrict = "NoMove"
+timer = 45
+
+
+# The caged pair as pets (content/other/pets PetsTable, "Other"): Hellpuppy's follower behaviour
+# and Pick-up option, with the caged folks' models and walk.
+[[npc]]
+id = "npc.home_caged_man_pet"
+inherit = "npc.hellpet"
+name = "Caged man"
+models = ["models.home_caged_man"]
+standAnim = "seq.human_ready"
+walkAnim = "seq.human_walk_f"
+rotateBackAnim = "seq.human_walk_b"
+walkLeftAnim = "seq.human_walk_l"
+walkRightAnim = "seq.human_walk_r"
+
+[[npc]]
+id = "npc.home_caged_woman_pet"
+inherit = "npc.hellpet"
+name = "Caged woman"
+models = ["models.home_caged_woman"]
+standAnim = "seq.human_ready"
+walkAnim = "seq.human_walk_f"
+rotateBackAnim = "seq.human_walk_b"
+walkLeftAnim = "seq.human_walk_l"
+walkRightAnim = "seq.human_walk_r"
+
+# The singer on the Tempestus amphitheatre stage (TempestusSinger): long black hair, dark round
+# glasses, a long black coat, a gold cross and a mic, swaying as he sings. His model is baked by
+# `gradlew :tools:npc-editor:amphitheatreSinger -PsingerOut=content/areas/home-city/pack/src/main/resources/pack/models`
+# 240 units high so he stands on the stage deck. No options; he never moves.
+[[npc]]
+id = "npc.tempestus_singer"
+name = "Ozzy"
+examine = "The Prince of Darkness, live in Tempestus."
+# 0 so his name shows as just "Ozzy", with no combat level
+combatLevel = 0
+size = 1
+models = ["models.tempestus_singer"]
+standAnim = "seq.tempestus_singer_sway"
+walkAnim = "seq.tempestus_singer_sway"
+rotateBackAnim = "seq.tempestus_singer_sway"
+walkLeftAnim = "seq.tempestus_singer_sway"
+walkRightAnim = "seq.tempestus_singer_sway"
+moveRestrict = "NoMove"

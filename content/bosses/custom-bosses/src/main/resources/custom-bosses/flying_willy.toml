@@ -1,0 +1,58 @@
+# The Flying Willy: a joke boss. The admin sword's model without its handle, flying head first,
+# carried on the Ghost's skeleton so it hovers and bobs like it does. Its only attack is Air
+# Strike, but it takes a long time to bring down.
+# Its look is pack/models/custom_npc_flying_willy.dat, made by
+# `gradlew :tools:npc-editor:deathplateModels` (Deathplate.flyingBoss()).
+# In game: ::boss flying_willy
+
+name = "The Flying Willy"
+examine = "It flies. It strikes. It will not stop."
+looks_like = "npc.ghost"
+custom_model = true
+scale = 100
+size = 2
+combat_level = 420
+
+[stats]
+hitpoints = 2500
+attack = 1
+strength = 1
+defence = 300
+magic = 250
+ranged = 1
+attack_rate = 4
+respawn_ticks = 100
+aggressive = true
+aggro_range = 8
+attack_range = 10
+
+# Hard to hit with anything.
+[bonuses]
+stab = 250
+slash = 250
+crush = 250
+magic = 200
+ranged = 250
+attack_magic = 120
+
+[anims]
+stand = "seq.ghost_update_tendrill_ready"
+walk = "seq.ghost_update_tendrill_walk"
+run = "seq.ghost_update_tendrill_walk"
+defend = "seq.ghost_update_tendrill_defend"
+death = "seq.ghost_update_tendrill_death"
+
+# Its one and only attack: Air Strike.
+[[attacks]]
+name = "air_strike"
+style = "magic"
+min_hit = 0
+max_hit = 8
+weight = 1
+anim = "seq.ghost_update_tendrill_attack"
+projectile = "spotanim.windstrike_travel"
+travel = "projanim.magic_spell"
+impact = "spotanim.windstrike_impact"
+
+[drops]
+always = [{ item = "obj.coins", count = [50000, 150000] }]

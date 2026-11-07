@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boss Preview</title>
+<style>
+  :root { --bg: #1e1c18; --panel: #2a2722; --line: #3d3930; --text: #e8e0cc; --dim: #a39a85; --accent: #f0c46b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, sans-serif; display: flex; height: 100vh; overflow: hidden; }
+  aside { width: 300px; flex: none; background: var(--panel); border-right: 1px solid var(--line); padding: 12px; overflow-y: auto; }
+  main { flex: 1; position: relative; min-width: 0; }
+  canvas { width: 100%; height: 100%; display: block; }
+  h1 { font-size: 15px; margin: 0 0 2px; color: var(--accent); }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 16px 0 6px; }
+  label { display: block; margin: 6px 0 2px; color: var(--dim); }
+  select, input[type=number], input[type=text] { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 5px 6px; font: inherit; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row > * { flex: 1; }
+  button { background: #3a352c; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: var(--accent); color: #1e1c18; }
+  input[type=range] { width: 100%; }
+  .check { display: flex; gap: 6px; align-items: center; color: var(--text); margin: 6px 0; }
+  .hint { color: var(--dim); font-size: 12px; margin: 4px 0; }
+  #status { position: absolute; left: 10px; bottom: 10px; background: #000a; padding: 6px 9px; border-radius: 4px; pointer-events: none; }
+  #reloaded { position: absolute; right: 10px; top: 10px; background: var(--accent); color: #1e1c18; padding: 5px 9px; border-radius: 4px; display: none; }
+  a { color: var(--accent); }
+  @media (max-width: 700px) { body { flex-direction: column; } aside { width: 100%; height: 45vh; } }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Boss Preview</h1>
+  <div class="hint">Shows the model as the game draws it, straight from the pack file. It reloads by itself when a bake rewrites the file. <a href="/">Back to the editor</a></div>
+
+  <h2>Model</h2>
+  <label for="boss">Custom boss</label>
+  <select id="boss"></select>
+  <div class="row">
+    <div><label for="model">Model id</label><input id="model" type="number"></div>
+    <div><label for="scale">Scale %</label><input id="scale" type="number" value="100"></div>
+  </div>
+  <label class="check"><input type="checkbox" id="man" checked> A man beside him, for size</label>
+  <label class="check"><input type="checkbox" id="tiles" checked> Tile grid (his footprint in gold)</label>
+
+  <h2>Animation</h2>
+  <label for="anim">His animations</label>
+  <select id="anim"></select>
+  <label for="other">Any animation on his skeleton</label>
+  <select id="other"><option value="">(choose)</option></select>
+  <label for="pfilter">Player animations, converted to his skeleton</label>
+  <input id="pfilter" type="text" placeholder="Search: maul, stomp, kneel, emote…">
+  <select id="player" size="9" style="height:auto;margin-top:4px"></select>
+  <label class="check"><input type="checkbox" id="mirror"> Mirror it (his left and right swapped)</label>
+  <div class="hint" id="mapinfo">The man beside him plays the original, in step.</div>
+
+  <h2>Save for the game</h2>
+  <div class="hint">Saves what is playing now (frames <b>from</b> to <b>to</b>) as one of his own animations. The next cache build packs it; use it in his boss file as <code>seq.&lt;name&gt;</code>.</div>
+  <label for="saveName">Name</label>
+  <input id="saveName" type="text" placeholder="titan_stomp">
+  <div class="row">
+    <div><label for="saveFrom">From frame</label><input id="saveFrom" type="number" min="1" value="1"></div>
+    <div><label for="saveTo">To frame</label><input id="saveTo" type="number" min="1" value="1"></div>
+  </div>
+  <div class="row" style="margin-top:8px"><button id="trimPlay">Play just that part</button><button id="save">Save</button></div>
+  <div class="hint" id="saved"></div>
+  <div class="row" style="margin-top:8px">
+    <button id="play" class="on">Pause</button>
+    <button id="step" title="Next frame">Frame ›</button>
+  </div>
+  <label for="frame">Frame <span id="frameNo">0 / 0</span></label>
+  <input id="frame" type="range" min="0" max="0" value="0">
+  <label for="speed">Speed <span id="speedNo">1×</span></label>
+  <input id="speed" type="range" min="0.1" max="2" step="0.1" value="1">
+
+  <h2>Camera</h2>
+  <div class="row">
+    <button data-view="front">Front</button><button data-view="side">Side</button><button data-view="back">Back</button><button data-view="game">Game</button>
+  </div>
+  <div class="hint">Drag to turn, scroll to zoom, right-drag to pan.</div>
+</aside>
+<main>
+  <canvas id="view"></canvas>
+  <div id="status">Loading…</div>
+  <div id="reloaded">New bake loaded</div>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const $ = id => document.getElementById(id);
+const api = async url => { const r = await fetch(url); const j = await r.json(); if (j && j.error) throw new Error(j.error); return j; };
+const status = t => $("status").textContent = t;
+
+// ---------- colours and lighting, as the client does them ----------
+function hsl16ToRgb(c) {
+  const h = (c >> 10) & 63, s = (c >> 7) & 7, l = c & 127;
+  const hue = h / 64 + 0.0078125, sat = s / 8 + 0.0625, lum = l / 128;
+  let r = lum, g = lum, b = lum;
+  if (sat !== 0) {
+    const q = lum < 0.5 ? lum * (1 + sat) : lum + sat - lum * sat, p = 2 * lum - q;
+    const f = t => { t = (t + 1) % 1; return t < 1/6 ? p + (q - p) * 6 * t : t < 1/2 ? q : t < 2/3 ? p + (q - p) * (2/3 - t) * 6 : p; };
+    r = f(hue + 1/3); g = f(hue); b = f(hue - 1/3);
+  }
+  return [Math.pow(r, 0.7), Math.pow(g, 0.7), Math.pow(b, 0.7)];
+}
+/** The client's lighting for an NPC: ambient 64, contrast 850, light from (-30, -50, -30), smooth shading. */
+function lightColours(m) {
+  const AMB = 64, CON = 850, LX = -30, LY = -50, LZ = -30;
+  const mag = Math.sqrt(LX*LX + LY*LY + LZ*LZ), k = (CON * mag) >> 8;
+  const nv = m.vx.length, vn = new Float64Array(nv * 4);
+  const nf = m.fa.length;
+  for (let f = 0; f < nf; f++) {
+    const a = m.fa[f], b = m.fb[f], c = m.fc[f];
+    const x1 = m.vx[b] - m.vx[a], y1 = m.vy[b] - m.vy[a], z1 = m.vz[b] - m.vz[a];
+    const x2 = m.vx[c] - m.vx[a], y2 = m.vy[c] - m.vy[a], z2 = m.vz[c] - m.vz[a];
+    let nx = y1 * z2 - y2 * z1, ny = z1 * x2 - z2 * x1, nz = x1 * y2 - x2 * y1;
+    const len = Math.sqrt(nx*nx + ny*ny + nz*nz) || 1;
+    nx = nx * 256 / len; ny = ny * 256 / len; nz = nz * 256 / len;
+    for (const v of [a, b, c]) { vn[v*4] += nx; vn[v*4+1] += ny; vn[v*4+2] += nz; vn[v*4+3]++; }
+  }
+  const light = (hsl, l) => { l = (l * (hsl & 127)) >> 7; l = Math.max(2, Math.min(126, l)); return (hsl & 0xff80) + l; };
+  const out = new Float32Array(nf * 9);
+  for (let f = 0; f < nf; f++) {
+    const verts = [m.fa[f], m.fb[f], m.fc[f]];
+    for (let j = 0; j < 3; j++) {
+      const v = verts[j], cnt = vn[v*4+3] || 1;
+      if (FILE && !new URLSearchParams(location.search).has("smooth")) { // preview files are flat shaded: one normal per face; &smooth=1 averages them
+        const a = m.fa[f], b = m.fb[f], c = m.fc[f];
+        const x1 = m.vx[b] - m.vx[a], y1 = m.vy[b] - m.vy[a], z1 = m.vz[b] - m.vz[a], x2 = m.vx[c] - m.vx[a], y2 = m.vy[c] - m.vy[a], z2 = m.vz[c] - m.vz[a];
+        let nx = y1 * z2 - y2 * z1, ny = z1 * x2 - z2 * x1, nz = x1 * y2 - x2 * y1;
+        const len = Math.sqrt(nx*nx + ny*ny + nz*nz) || 1;
+        const lf = AMB + (LX * nx + LY * ny + LZ * nz) * 256 / len / k;
+        out.set(hsl16ToRgb(light(m.color[f], lf | 0)), f * 9 + j * 3);
+        continue;
+      }
+      const l = AMB + (LX * vn[v*4] + LY * vn[v*4+1] + LZ * vn[v*4+2]) / (k * cnt);
+      out.set(hsl16ToRgb(light(m.color[f], l | 0)), f * 9 + j * 3);
+    }
+  }
+  return out;
+}
+
+// ---------- animation, as the client does it ----------
+const SIN = new Int32Array(2048), COS = new Int32Array(2048);
+for (let i = 0; i < 2048; i++) { SIN[i] = (65536 * Math.sin(i * Math.PI / 1024)) | 0; COS[i] = (65536 * Math.cos(i * Math.PI / 1024)) | 0; }
+function groups(m) {
+  const g = [];
+  for (let v = 0; v < m.skin.length; v++) (g[m.skin[v]] ??= []).push(v);
+  return g;
+}
+/** Applies one frame's transforms to fresh copies of the model's vertices. */
+function animate(m, grp, anim, frameIndex, X, Y, Z) {
+  X.set(m.vx); Y.set(m.vy); Z.set(m.vz);
+  if (!anim) return;
+  const { types, labels } = anim.skeleton;
+  let ox = 0, oy = 0, oz = 0;
+  for (const [slot, dx, dy, dz] of anim.frames[frameIndex]) {
+    const type = types[slot], ls = labels[slot];
+    if (type === 0) {
+      let n = 0; ox = oy = oz = 0;
+      for (const l of ls) for (const v of grp[l] || []) { ox += X[v]; oy += Y[v]; oz += Z[v]; n++; }
+      if (n > 0) { ox = (ox / n | 0) + dx; oy = (oy / n | 0) + dy; oz = (oz / n | 0) + dz; } else { ox = dx; oy = dy; oz = dz; }
+    } else if (type === 1) {
+      for (const l of ls) for (const v of grp[l] || []) { X[v] += dx; Y[v] += dy; Z[v] += dz; }
+    } else if (type === 2) {
+      const xr = (dx & 255) * 8, yr = (dy & 255) * 8, zr = (dz & 255) * 8;
+      for (const l of ls) for (const v of grp[l] || []) {
+        let x = X[v] - ox, y = Y[v] - oy, z = Z[v] - oz;
+        if (zr) { const s = SIN[zr], c = COS[zr], t = (y * s + x * c) / 65536; y = (y * c - x * s) / 65536; x = t; }
+        if (xr) { const s = SIN[xr], c = COS[xr], t = (y * c - z * s) / 65536; z = (y * s + z * c) / 65536; y = t; }
+        if (yr) { const s = SIN[yr], c = COS[yr], t = (z * s + x * c) / 65536; z = (z * c - x * s) / 65536; x = t; }
+        X[v] = x + ox; Y[v] = y + oy; Z[v] = z + oz;
+      }
+    } else if (type === 3) {
+      for (const l of ls) for (const v of grp[l] || []) {
+        X[v] = (X[v] - ox) * dx / 128 + ox; Y[v] = (Y[v] - oy) * dy / 128 + oy; Z[v] = (Z[v] - oz) * dz / 128 + oz;
+      }
+    }
+  }
+}
+
+// ---------- scene ----------
+const canvas = $("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+// our colours are already the client's final screen colours: draw them as they are
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x24221d);
+const camera = new THREE.PerspectiveCamera(35, 1, 5, 40000);
+const controls = new OrbitControls(camera, canvas);
+const ground = new THREE.Group(); scene.add(ground);
+function resize() { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+window.addEventListener("resize", resize);
+
+/** One drawn model: its data, lit colours and a mesh whose positions are rewritten each frame. */
+function makeActor(m, scale, offsetX) {
+  const nf = m.fa.length, pos = new Float32Array(nf * 9);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(lightColours(m), 3));
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  const nv = m.vx.length;
+  return { m, mesh, grp: groups(m), scale, offsetX, X: new Float64Array(nv), Y: new Float64Array(nv), Z: new Float64Array(nv), anim: null };
+}
+function drawActor(a, frame) {
+  animate(a.m, a.grp, a.anim, frame, a.X, a.Y, a.Z);
+  const p = a.mesh.geometry.attributes.position.array, m = a.m, s = a.scale;
+  for (let f = 0; f < m.fa.length; f++) {
+    const vs = [m.fa[f], m.fb[f], m.fc[f]];
+    for (let j = 0; j < 3; j++) {
+      const v = vs[j], o = f * 9 + j * 3;
+      if (m.alpha[f] >= 254) { p[o] = p[o+1] = p[o+2] = 0; continue; }
+      // the client's y is down and its front is -z: turn 180° about x to stand him up facing us
+      p[o] = a.X[v] * s + a.offsetX; p[o + 1] = -a.Y[v] * s; p[o + 2] = -a.Z[v] * s;
+    }
+  }
+  a.mesh.geometry.attributes.position.needsUpdate = true;
+  if (STUDIO) studioLight(a);
+}
+/** Presentation light: one colour per face, from the upper left, with a real shadow side. Glowing faces ignore it. */
+function studioLight(a) {
+  const m = a.m, c = a.mesh.geometry.attributes.color.array, L = [-0.62, -0.62, -0.48];
+  for (let f = 0; f < m.fa.length; f++) {
+    const i = m.fa[f], j = m.fb[f], k = m.fc[f];
+    const x1 = a.X[j] - a.X[i], y1 = a.Y[j] - a.Y[i], z1 = a.Z[j] - a.Z[i], x2 = a.X[k] - a.X[i], y2 = a.Y[k] - a.Y[i], z2 = a.Z[k] - a.Z[i];
+    let nx = y1 * z2 - y2 * z1, ny = z1 * x2 - z2 * x1, nz = x1 * y2 - x2 * y1;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    const col = m.color[f], hue = (col >> 10) & 63, glows = (hue === 31 || hue === 32) && (col & 127) > 50;
+    const dot = (nx * L[0] + ny * L[1] + nz * L[2]) / len;
+    const lit = glows ? 1 : 0.30 + Math.max(0, hue === 15 ? Math.abs(dot) : dot);   // leaves are thin: lit either side
+    const rgb = hsl16ToRgb(col);
+    for (let v = 0; v < 3; v++) for (let e = 0; e < 3; e++) c[f * 9 + v * 3 + e] = Math.min(1, rgb[e] * lit);
+  }
+  a.mesh.geometry.attributes.color.needsUpdate = true;
+}
+function removeActor(a) { if (!a) return; scene.remove(a.mesh); a.mesh.geometry.dispose(); a.mesh.material.dispose(); }
+
+// ---------- state ----------
+const MAN_PARTS = [215, 246, 28515, 326, 26632, 177, 12138, 181];
+// ?file=<name> shows a preview-only model from .data/npc-editor-preview instead of a boss
+const FILE = new URLSearchParams(location.search).get("file");
+// ?anim=<name> plays .data/npc-editor-preview/<name>.anim.json; ?studio=1 is a presentation view: dark
+// backdrop, no grid, a hard light from the upper left (not how the game lights him: that's the default view)
+const ANIMFILE = new URLSearchParams(location.search).get("anim");
+const STUDIO = new URLSearchParams(location.search).get("studio") === "1";
+const modelUrl = () => FILE ? `/api/model?file=${encodeURIComponent(FILE)}` : `/api/model?id=${Number($("model").value)}`;
+const stampUrl = () => FILE ? `/api/stamp?file=${encodeURIComponent(FILE)}` : `/api/stamp?model=${Number($("model").value)}`;
+const S = { boss: null, actor: null, man: null, anim: null, frame: 0, playing: true, acc: 0, stamp: 0, size: 1, gSkel: null, manModel: null, players: [], manSync: false, manIdle: null };
+
+function joinModels(list) {
+  const out = { vx: [], vy: [], vz: [], fa: [], fb: [], fc: [], color: [], alpha: [], skin: [] };
+  for (const m of list) {
+    const n = out.vx.length;
+    out.vx.push(...m.vx); out.vy.push(...m.vy); out.vz.push(...m.vz); out.skin.push(...m.skin);
+    out.fa.push(...m.fa.map(v => v + n)); out.fb.push(...m.fb.map(v => v + n)); out.fc.push(...m.fc.map(v => v + n));
+    out.color.push(...m.color); out.alpha.push(...(m.alpha && m.alpha.length ? m.alpha : m.color.map(() => 0)));
+  }
+  return out;
+}
+
+async function loadModel(keepView) {
+  const id = Number($("model").value); if (!id && !FILE) return;
+  const m = await api(modelUrl());
+  if (!m.alpha || !m.alpha.length) m.alpha = m.color.map(() => 0);
+  const anim = S.actor?.anim;
+  removeActor(S.actor);
+  S.actor = makeActor(m, Number($("scale").value) / 100, 0);
+  S.actor.anim = anim;
+  S.stamp = (await api(stampUrl())).stamp;
+  layout(keepView);
+  status(`${FILE ? "Preview " + FILE : "Model " + id}: ${m.vx.length} vertices, ${m.fa.length} faces`);
+}
+async function loadMan() {
+  removeActor(S.man); S.man = null;
+  if (!$("man").checked) return;
+  const parts = await Promise.all(MAN_PARTS.map(id => api(`/api/model?id=${id}`)));
+  S.man = makeActor(joinModels(parts), 1, (S.size * 128) / 2 + 140);
+  S.man.anim = S.manIdle = await api(`/api/frames?seq=808`).catch(() => null);
+}
+function layout(keepView) {
+  ground.clear();
+  if ($("tiles").checked) {
+    const n = Math.max(8, S.size + 6), g = new THREE.GridHelper(n * 128, n, 0x4a4538, 0x3a362d);
+    if (n % 2 !== S.size % 2) g.position.set(64, 0, 64);
+    ground.add(g);
+    const fp = new THREE.Mesh(new THREE.PlaneGeometry(S.size * 128, S.size * 128), new THREE.MeshBasicMaterial({ color: 0xf0c46b, transparent: true, opacity: 0.18, side: THREE.DoubleSide }));
+    fp.rotation.x = -Math.PI / 2; fp.position.y = 1; ground.add(fp);
+  }
+  if (S.man) S.man.offsetX = (S.size * 128) / 2 + 140;
+  if (!keepView) view("game");
+}
+function height() { return S.actor ? -Math.min(...S.actor.m.vy) * S.actor.scale : 300; }
+function view(kind) {
+  const h = height(), d = Math.max(h * 2.2, 700);
+  controls.target.set(0, h * 0.5, 0);
+  const at = { front: [0, h * 0.55, d], side: [d, h * 0.55, 0], back: [0, h * 0.55, -d], game: [-d * 0.7, h * 1.1, d * 0.8] }[kind];
+  camera.position.set(...at); controls.update();
+}
+
+async function setAnim(seqId) {
+  if (!seqId) { S.actor.anim = null; S.anim = null; frameUi(); return; }
+  try {
+    const a = await api(`/api/frames?seq=${seqId}`);
+    S.anim = a; S.actor.anim = a; S.full = null; S.frame = 0; S.acc = 0; S.manSync = false; frameUi();
+    $("saveFrom").value = 1; $("saveTo").value = a.frames.length;
+    if (!S.gSkel || $("anim").value == seqId) S.gSkel = a.skeleton;
+    if (S.man) S.man.anim = S.manIdle;
+    status(`${a.name || "seq " + seqId} (${seqId}): ${a.frames.length} frames, skeleton ${a.skeleton.id}`);
+    if (!$("other").options.length || $("other").dataset.skeleton != a.skeleton.id) loadOthers(a.skeleton.id);
+  } catch (e) { status(e.message); }
+}
+async function loadOthers(skeleton) {
+  const list = await api(`/api/seqlist?skeleton=${skeleton}`);
+  const sel = $("other"); sel.dataset.skeleton = skeleton;
+  sel.innerHTML = `<option value="">(choose: ${list.length} on skeleton ${skeleton})</option>` + list.map(s => `<option value="${s.id}">${s.name || "seq"} (${s.id}) ${s.ticks.toFixed(1)}t</option>`).join("");
+}
+function frameUi() {
+  const n = S.anim ? S.anim.frames.length : 0;
+  $("frame").max = Math.max(0, n - 1); $("frame").value = S.frame;
+  $("frameNo").textContent = `${n ? S.frame + 1 : 0} / ${n}`;
+}
+
+async function loadBoss(id) {
+  const b = await api(`/api/boss?id=${encodeURIComponent(id)}`);
+  S.boss = b; S.size = b.size;
+  if (b.model) $("model").value = b.model;
+  // the boss file's scale is the npc's size against its looks-like npc's normal 128
+  $("scale").value = b.scale;
+  const sel = $("anim");
+  sel.innerHTML = Object.entries(b.anims).map(([k, v]) => `<option value="${v ?? ""}">${k}${v == null ? " (unknown)" : ` (${v})`}</option>`).join("");
+  await loadModel(false);
+  await loadMan();
+  const first = Object.values(b.anims).find(v => v != null);
+  if (first) await setAnim(first);
+}
+
+// ---------- player animations on his skeleton ----------
+// Each skeleton is split into parts: the label set a turn (or move, or scale) slot works on, with
+// the joint it turns about (the origin slot before it). A player part goes to the giant part whose
+// joint and body share sit closest on the two bodies, measured in each body's own proportions.
+function normaliser(m) {
+  let top = Infinity, bot = -Infinity; for (const y of m.vy) { if (y < top) top = y; if (y > bot) bot = y; }
+  const p95 = arr => { const a = Array.from(arr, Math.abs).sort((p, q) => p - q); return a[Math.floor(a.length * 0.95)] || 1; };
+  const xs = p95(m.vx), zs = p95(m.vz), h = (bot - top) || 1;
+  return (x, y, z) => [x / xs, (y - top) / h, z / zs];
+}
+function partsOf(skel, m) {
+  const grp = groups(m), N = normaliser(m), total = m.vx.length, byKey = new Map();
+  const centre = labels => { let x = 0, y = 0, z = 0, n = 0; for (const l of labels) for (const v of grp[l] || []) { x += m.vx[v]; y += m.vy[v]; z += m.vz[v]; n++; } return n ? { c: N(x / n, y / n, z / n), n } : null; };
+  let origin = -1;
+  for (let i = 0; i < skel.types.length; i++) {
+    const t = skel.types[i];
+    if (t === 0) { origin = i; continue; }
+    if (t === 5) continue;
+    const key = [...skel.labels[i]].sort((a, b) => a - b).join(",");
+    let p = byKey.get(key);
+    if (!p) { p = { key, slots: {}, origin }; byKey.set(key, p); }
+    if (p.slots[t] === undefined) p.slots[t] = i;
+    if (t === 2) p.origin = origin;
+  }
+  const parts = [];
+  for (const p of byKey.values()) {
+    const main = p.slots[2] ?? p.slots[1] ?? p.slots[3];
+    const body = centre(skel.labels[main]); if (!body) continue;
+    const joint = p.origin >= 0 ? centre(skel.labels[p.origin]) : null;
+    p.body = body.c; p.share = body.n / total; p.joint = joint ? joint.c : body.c;
+    parts.push(p);
+  }
+  return parts;
+}
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+function buildMapping(hSkel, man, gSkel, giant) {
+  const hp = partsOf(hSkel, man), gp = partsOf(gSkel, giant), pairs = [];
+  for (const h of hp) for (const g of gp) {
+    // a turning part only goes to a part that can turn
+    if ((h.slots[2] === undefined) !== (g.slots[2] === undefined)) continue;
+    // (his armour and club make his limbs a smaller share of his vertices, so share counts little)
+    const cost = dist(h.joint, g.joint) + dist(h.body, g.body) + 0.1 * Math.abs(Math.log(h.share / g.share));
+    pairs.push([cost, h, g]);
+  }
+  pairs.sort((a, b) => a[0] - b[0]);
+  // Each player part goes to its own closest giant part. The player skeleton has spare copies of
+  // some limbs (an animation uses one copy), so several may share a giant part: in each frame the
+  // closest one that moves wins.
+  const usedH = new Set(), usedG = new Set(), slotMap = new Map(), pairsUsed = [];
+  for (const [cost, h, g] of pairs) {
+    if (cost > 1.1 || usedH.has(h)) continue;
+    usedH.add(h); usedG.add(g); pairsUsed.push({ cost: +cost.toFixed(2), player: JSON.stringify(h.slots), giant: JSON.stringify(g.slots) });
+    for (const t of [1, 2, 3]) if (h.slots[t] !== undefined && g.slots[t] !== undefined) slotMap.set(h.slots[t], { g: g.slots[t], cost });
+  }
+  // the joint each of his slots turns about: the origin slot before it
+  const originOf = []; let o = -1;
+  for (let i = 0; i < gSkel.types.length; i++) { if (gSkel.types[i] === 0) o = i; originOf[i] = o; }
+  window.__mapping = pairsUsed;
+  // each of his parts and its other-side twin, for mirroring: the part on the other side whose
+  // joint sits at the mirrored place and that groups as many bones (the club in his right hand
+  // drags that arm's centre and share about, so those are not compared). His middle, and parts
+  // spanning most of him, stay put.
+  // (each kind of slot, turn, move or scale, is matched on its own: the two sides group them differently)
+  const mirrorOf = new Map();
+  for (const p of gp) for (const t of [1, 2, 3]) {
+    if (p.slots[t] === undefined) continue;
+    let best = p;
+    if (Math.abs(p.joint[0]) >= 0.12 && p.share <= 0.3) {
+      const want = [-p.joint[0], p.joint[1], p.joint[2]], n = p.key.split(",").length;
+      let bd = 0.25;
+      for (const q of gp) {
+        if (q === p || q.slots[t] === undefined || q.share > 0.3 || Math.sign(q.joint[0]) === Math.sign(p.joint[0])) continue;
+        const d = dist(q.joint, want) + 0.05 * Math.abs(q.key.split(",").length - n);
+        if (d < bd) { bd = d; best = q; }
+      }
+    }
+    mirrorOf.set(p.slots[t], best.slots[t]);
+  }
+  return { slotMap, originOf, mirrorOf, matched: usedG.size, of: gp.length, playerParts: hp.length };
+}
+function heightOf(m) { let a = Infinity, b = -Infinity; for (const y of m.vy) { if (y < a) a = y; if (y > b) b = y; } return b - a; }
+/** A player animation re-played on his skeleton: each mapped turn, move and scale, about his own joints. */
+function convert(hAnim, gSkel, map, ratio, mirror) {
+  const T = hAnim.skeleton.types;
+  const frames = hAnim.frames.map(fr => {
+    const got = new Map();
+    for (const [slot, dx, dy, dz] of fr) {
+      const t = T[slot]; if (t === 0 || t === 5) continue;
+      const to = map.slotMap.get(slot); if (!to) continue;
+      const g = to.g, prev = got.get(g);
+      if (prev && prev.cost <= to.cost) continue;
+      got.set(g, { cost: to.cost, t: t === 1 ? [g, Math.round(dx * ratio), Math.round(dy * ratio), Math.round(dz * ratio)] : [g, dx, dy, dz] });
+    }
+    if (mirror) {
+      const flipped = new Map();
+      for (const [g, v] of got) {
+        const m = map.mirrorOf.get(g) ?? g, [, dx, dy, dz] = v.t, t = gSkel.types[g];
+        const neg = a => (256 - (a & 255)) & 255;
+        const tv = t === 2 ? [m, dx & 255, neg(dy), neg(dz)] : t === 1 ? [m, -dx, dy, dz] : [m, dx, dy, dz];
+        if (!flipped.has(m) || flipped.get(m).cost > v.cost) flipped.set(m, { cost: v.cost, t: tv });
+      }
+      got.clear(); for (const [k, v] of flipped) got.set(k, v);
+    }
+    const out = []; let current = -2;
+    for (const i of [...got.keys()].sort((a, b) => a - b)) {
+      const o = map.originOf[i];
+      if (o >= 0 && o !== current) { out.push([o, 0, 0, 0]); current = o; }
+      out.push(got.get(i).t);
+    }
+    return out;
+  });
+  return { id: hAnim.id, name: `${hAnim.name || "seq " + hAnim.id} → giant`, skeleton: gSkel, delays: hAnim.delays, frames };
+}
+let mapping = null, mappingFor = null;
+async function playConverted(seqId) {
+  try {
+    if (!S.gSkel || !S.actor) { status("Load a boss animation first."); return; }
+    const h = await api(`/api/frames?seq=${seqId}`);
+    if (!S.manModel) S.manModel = joinModels(await Promise.all(MAN_PARTS.map(id => api(`/api/model?id=${id}`))));
+    const key = `${h.skeleton.id}>${S.gSkel.id}>${S.actor.m.vx.length}`;
+    if (mappingFor !== key) { mapping = buildMapping(h.skeleton, S.manModel, S.gSkel, S.actor.m); mappingFor = key; }
+    const conv = convert(h, S.gSkel, mapping, heightOf(S.actor.m) / heightOf(S.manModel), $("mirror").checked);
+    S.playerSeq = seqId;
+    if (!$("saveName").value) $("saveName").value = "titan_" + (h.name || "seq" + seqId).replace(/[^a-z0-9_]/g, "_").slice(0, 30);
+    $("saveFrom").value = 1; $("saveTo").value = conv.frames.length;
+    S.anim = conv; S.actor.anim = conv; S.full = null; S.frame = 0; S.acc = 0;
+    if (S.man) { S.man.anim = h; S.manSync = true; }
+    frameUi();
+    $("mapinfo").textContent = `${mapping.matched} of his ${mapping.of} parts follow the player's. The man beside him plays the original, in step.`;
+    status(`${conv.name}: ${conv.frames.length} frames, ${(h.delays.reduce((a, b) => a + b, 0) / 30).toFixed(1)} ticks`);
+  } catch (e) { status(e.message); }
+}
+async function loadPlayers() {
+  if (S.players.length) return;
+  $("player").innerHTML = "<option>Loading the player animations…</option>";
+  S.players = await api("/api/seqlist?skeleton=0");
+  filterPlayers();
+}
+function filterPlayers() {
+  const q = $("pfilter").value.trim().toLowerCase();
+  const hits = S.players.filter(s => !q || (s.name || "").includes(q) || String(s.id) === q);
+  $("player").innerHTML = hits.slice(0, 400).map(s => `<option value="${s.id}">${s.name || "seq"} (${s.id}) ${s.ticks.toFixed(1)}t</option>`).join("")
+    + (hits.length > 400 ? `<option disabled>… ${hits.length - 400} more: search to narrow</option>` : "");
+}
+$("pfilter").oninput = filterPlayers;
+$("pfilter").onfocus = loadPlayers;
+$("player").onchange = () => { if ($("player").value) playConverted($("player").value); };
+$("mirror").onchange = () => { if (S.playerSeq) playConverted(S.playerSeq); };
+function trimmed() {
+  const a = S.full || S.anim; if (!a) return null;
+  const from = Math.max(1, Number($("saveFrom").value)) - 1, to = Math.min(a.frames.length, Number($("saveTo").value));
+  if (to <= from) return null;
+  return { ...a, frames: a.frames.slice(from, to), delays: a.delays.slice(from, to), from, to };
+}
+$("trimPlay").onclick = () => {
+  const t = trimmed(); if (!t) { status("Pick a from frame before the to frame."); return; }
+  S.full = S.full || S.anim; S.anim = t; S.actor.anim = t; S.frame = 0; S.acc = 0; frameUi();
+  status(`Frames ${t.from + 1}-${t.to} of ${S.full.name}: ${(t.delays.reduce((a, b) => a + b, 0) / 30).toFixed(1)} ticks`);
+};
+$("save").onclick = async () => {
+  const t = trimmed(); if (!t) { status("Pick a from frame before the to frame."); return; }
+  const body = { name: $("saveName").value.trim(), skeleton: t.skeleton.id, delays: t.delays, frames: t.frames,
+    from: `${t.name} frames ${t.from + 1}-${t.to}${$("mirror").checked ? ", mirrored" : ""}` };
+  try {
+    const r = await fetch("/api/saveanim", { method: "POST", body: JSON.stringify(body) }).then(r => r.json());
+    if (r.error) throw new Error(r.error);
+    $("saved").textContent = `Saved ${r.seq} (id ${r.id}): ${r.frames} frames, ${r.ticks.toFixed(1)} ticks. It goes in the game with the next cache build.`;
+  } catch (e) { $("saved").textContent = e.message; }
+};
+// for checking the mapping from the browser console
+window.preview = { S, api, partsOf, buildMapping, convert, camera, controls, animate, groups };
+
+// ---------- ui ----------
+$("boss").onchange = () => loadBoss($("boss").value);
+$("model").onchange = () => loadModel(false);
+$("scale").onchange = () => { if (S.actor) { S.actor.scale = Number($("scale").value) / 100; view("game"); } };
+$("man").onchange = loadMan;
+$("tiles").onchange = () => layout(true);
+$("anim").onchange = () => setAnim($("anim").value);
+$("other").onchange = () => { if ($("other").value) setAnim($("other").value); };
+$("play").onclick = () => { S.playing = !S.playing; $("play").textContent = S.playing ? "Pause" : "Play"; $("play").classList.toggle("on", S.playing); };
+$("step").onclick = () => { if (!S.anim) return; S.playing = false; $("play").textContent = "Play"; $("play").classList.remove("on"); S.frame = (S.frame + 1) % S.anim.frames.length; frameUi(); };
+$("frame").oninput = () => { S.frame = Number($("frame").value); S.playing = false; $("play").textContent = "Play"; $("play").classList.remove("on"); frameUi(); };
+$("speed").oninput = () => $("speedNo").textContent = `${$("speed").value}×`;
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => view(b.dataset.view));
+
+// a bake rewrites the pack file: pick it up within a second or two
+setInterval(async () => {
+  const id = Number($("model").value); if ((!id && !FILE) || !S.actor) return;
+  try {
+    const { stamp } = await api(stampUrl());
+    if (stamp && stamp !== S.stamp) {
+      await loadModel(true);
+      $("reloaded").style.display = "block"; setTimeout(() => $("reloaded").style.display = "none", 2000);
+    }
+  } catch {}
+}, 1500);
+
+let last = performance.now(), manFrame = 0, manAcc = 0;
+(function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(200, now - last); last = now;
+  if (S.anim && S.playing) {
+    S.acc += dt * Number($("speed").value);
+    // delays are client cycles of 20 ms
+    while (S.acc >= (S.anim.delays[S.frame] || 1) * 20) { S.acc -= (S.anim.delays[S.frame] || 1) * 20; S.frame = (S.frame + 1) % S.anim.frames.length; }
+    frameUi();
+  }
+  if (S.actor) drawActor(S.actor, S.anim ? Math.min(S.frame, S.anim.frames.length - 1) : 0);
+  if (S.man) {
+    if (S.man.anim) { manAcc += dt; while (manAcc >= (S.man.anim.delays[manFrame] || 1) * 20) { manAcc -= (S.man.anim.delays[manFrame] || 1) * 20; manFrame = (manFrame + 1) % S.man.anim.frames.length; } }
+    drawActor(S.man, S.manSync && S.man.anim ? Math.min(S.frame, S.man.anim.frames.length - 1) : S.man.anim ? manFrame % S.man.anim.frames.length : 0);
+  }
+  controls.update(); renderer.render(scene, camera);
+})(last);
+
+resize();
+(async () => {
+  try {
+    if (FILE) {
+      // a preview-only model on the player skeleton: no boss file, plays the player's own animations
+      $("boss").innerHTML = `<option>${FILE} (preview only)</option>`; $("boss").disabled = true;
+      $("scale").value = 100; S.size = 1;
+      if (STUDIO) { scene.background = new THREE.Color(0x121214); $("man").checked = false; $("tiles").checked = false; S.size = 4; }
+      await loadModel(false); await loadMan();
+      S.gSkel = null;
+      $("anim").innerHTML = [[808, "stand"], [819, "walk"], [824, "run"], [860, "cry"], [863, "wave"], [866, "dance"], [858, "bow"]].map(([v, k]) => `<option value="${v}">${k} (${v})</option>`).join("");
+      await setAnim(Number(new URLSearchParams(location.search).get("seq")) || 808);
+      if (ANIMFILE) {
+        const a = await api(`/api/animfile?name=${encodeURIComponent(ANIMFILE)}`);
+        S.anim = a; S.actor.anim = a; S.full = null; S.frame = 0; S.acc = 0; frameUi();
+        status(`${a.name}: ${a.frames.length} frames, skeleton ${a.skeleton.id}`);
+      }
+      return;
+    }
+    const bosses = await api("/api/bosses");
+    $("boss").innerHTML = bosses.map(b => `<option>${b}</option>`).join("");
+    const want = new URLSearchParams(location.search).get("boss") || (bosses.includes("cloud_titan") ? "cloud_titan" : bosses[0]);
+    $("boss").value = want;
+    await loadBoss(want);
+    loadPlayers();
+  } catch (e) { status(e.message); }
+})();
+</script>
+</body>
+</html>

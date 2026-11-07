@@ -1,0 +1,5 @@
+[clientscript,boss_portal_init](component $border, component $listbg, component $panelbg, component $teleport)
+~stoneborder($border, "Boss Portal", 0);
+~boss_portal_frame($listbg);
+~boss_portal_frame($panelbg);
+~button_setup(null, $teleport, "Teleport");

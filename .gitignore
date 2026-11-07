@@ -1,0 +1,22 @@
+build/
+out/
+.gradle/
+.idea/
+*.iml
+*.log
+cache/
+data/cache/
+*.zip
+.env
+
+# Other cache and output paths in this project
+.kotlin/
+bin/
+logs/
+.vscode/
+.cursor/
+/api/generated/
+/api/tables/src/main/kotlin/org/rsmod/api/table/
+/content/playground/
+/server/tools/
+/.data/raw-cache/cs2/

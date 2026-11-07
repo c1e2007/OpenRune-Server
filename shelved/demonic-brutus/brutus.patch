@@ -1,0 +1,410 @@
+diff --git a/.data/raw-cache/server/varn.toml b/.data/raw-cache/server/varn.toml
+index f421291..abd955e 100644
+--- a/.data/raw-cache/server/varn.toml
++++ b/.data/raw-cache/server/varn.toml
+@@ -211,6 +211,9 @@ id = "varn.brutus_death_said"
+ [[varn]]
+ id = "varn.brutus_bell_rung"
+ 
++[[varn]]
++id = "varn.brutus_ghost_side"
++
+ [[varn]]
+ id = "varn.slayer_engaged_target"
+ 
+diff --git a/content/bosses/brutus/src/main/kotlin/org/rsmod/content/bosses/brutus/Brutus.kt b/content/bosses/brutus/src/main/kotlin/org/rsmod/content/bosses/brutus/Brutus.kt
+index e901fe0..8b7e7a9 100644
+--- a/content/bosses/brutus/src/main/kotlin/org/rsmod/content/bosses/brutus/Brutus.kt
++++ b/content/bosses/brutus/src/main/kotlin/org/rsmod/content/bosses/brutus/Brutus.kt
+@@ -49,6 +49,9 @@ constructor(
+     override fun ScriptContext.startup() {
+         // Wait for the killing hit to land before playing the death line.
+         BossCombat.register(this, spec, deps, onHit = { if (npc.hitpoints == 0) moo(npc) })
++        BossCombat.register(this, demonicSpec, deps, onHit = { if (npc.hitpoints == 0) moo(npc) })
++        deps.extensionRegistry.register(GHOSTS) { ctx -> ghosts(ctx.npc, ctx.target) }
++        deps.extensionRegistry.register(ENRAGE) { ctx -> enrage(ctx.npc) }
+         onEvent<NpcStateEvents.Respawn> { if (npc.isType(BRUTUS)) npc.vars[DEATH_SAID] = 0 }
+         deps.extensionRegistry.register(CHARGE_AIM) { ctx -> aimCharge(ctx.npc, ctx.target) }
+         deps.extensionRegistry.register(CHARGE_LAND) { ctx -> landCharge(ctx.npc, ctx.target) }
+@@ -68,7 +71,10 @@ constructor(
+ 
+     // UNVERIFIED: special damage scaling. The wiki gives 15-19 and "scales with Hitpoints"; live
+     // captures show 11-13 against 55 Hitpoints.
+-    private fun specialDamage(target: Player): Int {
++    private fun specialDamage(npc: Npc, target: Player): Int {
++        if (npc.isType(DEMONIC)) {
++            return deps.random.of(DEMONIC_SPECIAL_MIN, DEMONIC_SPECIAL_MAX)
++        }
+         val level = target.baseHitpointsLvl
+         val low = level * SPECIAL_LOW_PERCENT / 100
+         val high = level * SPECIAL_HIGH_PERCENT / 100
+@@ -175,6 +181,199 @@ constructor(
+             }
+         }
+ 
++    /**
++     * Demonic Brutus (https://oldschool.runescape.wiki/w/Demonic_Brutus): Brutus's charge and stomp
++     * at 45-56 damage, after every three basic attacks and alternating; each special followed by
++     * three ghosts that slam the player's tile from the side, going round clockwise (anticlockwise
++     * below 250 hitpoints in a phase). His melee reaches 43 and still hits up to 4 through Protect
++     * from Melee. He has 750 + 487 hitpoints: at the end of the first 750 he roars, "heals" into the
++     * second phase, and from then on every ghost also fires a projectile (magic, melee, ranged, then
++     * a random one) that only the right protection prayer stops.
++     */
++    val demonicSpec =
++        boss(DEMONIC) {
++            stats(attackRate = ATTACK_RATE)
++
++            val melee =
++                ability("melee") {
++                    anim("seq.cow_boss_attack")
++                    hit {
++                        damage(
++                            DamageExpr.Custom { _, target ->
++                                if (target.vars[PROTECT_FROM_MELEE] > 0) deps.random.of(0, DEMONIC_MELEE_THROUGH)
++                                else deps.random.of(0, DEMONIC_MELEE_MAX)
++                            }
++                        )
++                        type(Typeless)
++                    }
++                }
++
++            val charge =
++                ability("charge") {
++                    lockMovement()
++                    say("*GROWLS*")
++                    anim("seq.cow_boss_charge", delay = CHARGE_ANIM_DELAY)
++                    soundTo("synth.brutus_charge")
++                    include(external(CHARGE_AIM))
++                    wait(CHARGE_WINDUP)
++                    include(external(CHARGE_LAND))
++                    include(external(GHOSTS))
++                    unlockMovement()
++                    wait(CHARGE_RECOVERY)
++                }
++
++            val slam =
++                sequence(
++                    anim("seq.cow_boss_stomp", delay = STOMP_ANIM_DELAY),
++                    say("*SNORTS*"),
++                    soundTo("synth.brutus_stomp"),
++                    external(STOMP_AIM),
++                    wait(STOMP_WINDUP),
++                    external(STOMP_LAND),
++                    wait(STOMP_GAP - STOMP_WINDUP),
++                )
++
++            val stomp =
++                ability("stomp") {
++                    lockMovement()
++                    include(repeat(STOMP_SLAMS, effect = slam))
++                    include(external(GHOSTS))
++                    unlockMovement()
++                }
++
++            val pickSpecial =
++                sequence(
++                    whenever(
++                        varnIs(NEXT_SPECIAL, 0),
++                        oneOf(setVarn(NEXT_SPECIAL, CHARGE_TURN), setVarn(NEXT_SPECIAL, STOMP_TURN)),
++                    ),
++                    whenever(
++                        chargeAllowed,
++                        sequence(setVarn(NEXT_SPECIAL, STOMP_TURN), run(charge)),
++                        sequence(setVarn(NEXT_SPECIAL, CHARGE_TURN), run(stomp)),
++                    ),
++                )
++            val special = ability("special") { include(pickSpecial) }
++            ability("enrage") { include(external(ENRAGE)) }
++
++            every(
++                1,
++                sequence(
++                    external(REACH),
++                    whenever(
++                        varnAtLeast(UNREACHED, 1),
++                        sequence(
++                            setVarn(UNREACHED, 0),
++                            whenever(chargeHasRoom, forceNext(charge), external(HUFF)),
++                        ),
++                    ),
++                ),
++                skipWhileBusy = true,
++            )
++
++            phase("fight") {
++                rotationSelector {
++                    +then(melee)
++                    +then(melee)
++                    +then(melee)
++                    +then(special)
++                }
++            }
++
++            phase("demonic", entryHp = DEMONIC_PHASE_TWO_HP.toDouble() / DEMONIC_HITPOINTS) {
++                entry = "enrage"
++                rotationSelector {
++                    +then(melee)
++                    +then(melee)
++                    +then(melee)
++                    +then(special)
++                }
++            }
++        }
++
++    private fun isPhaseTwo(npc: Npc): Boolean = npc.hitpoints <= DEMONIC_PHASE_TWO_HP
++
++    /** The roar between phases: he "heals" back to a full second bar (the hp bar carries on). */
++    private fun enrage(npc: Npc) {
++        npc.say("*ROAAAR*")
++        npc.anim("seq.cow_boss_heavy_breath")
++        npc.spotanim(STOMP_SELF_SPOTANIM)
++    }
++
++    /**
++     * Three ghosts after a special, one after another, each at the next side of the player
++     * (clockwise, or anticlockwise once below 250 hitpoints in the phase). A ghost slams the side
++     * facing the player; the tiles flash as it rears, and the player has the windup to step off.
++     * In the second phase each ghost also fires a projectile, and a fourth follows the last.
++     */
++    private fun ghosts(npc: Npc, target: Player) {
++        val phaseHp = if (isPhaseTwo(npc)) npc.hitpoints else npc.hitpoints - DEMONIC_PHASE_TWO_HP
++        val step = if (phaseHp <= GHOST_TURN_HP) -1 else 1
++        var side = npc.vars[GHOST_SIDE].let { if (it == 0) deps.random.of(1, 4) else it } - 1
++        val phaseTwo = isPhaseTwo(npc)
++        for (n in 0 until GHOST_COUNT) {
++            side = Math.floorMod(side + step, 4)
++            val thisSide = side
++            deps.worldQueues.add(GHOST_FIRST_DELAY + n * GHOST_GAP) {
++                if (!npc.isSlotAssigned || npc.hitpoints <= 0) return@add
++                ghostSlam(npc, target, thisSide)
++                if (phaseTwo) projectile(npc, target, PROJECTILE_ORDER[n])
++            }
++        }
++        npc.vars[GHOST_SIDE] = side + 1
++        if (phaseTwo) {
++            deps.worldQueues.add(GHOST_FIRST_DELAY + GHOST_COUNT * GHOST_GAP) {
++                if (npc.isSlotAssigned && npc.hitpoints > 0) projectile(npc, target, PROJECTILE_ORDER[deps.random.of(0, 2)])
++            }
++        }
++    }
++
++    private fun ghostSlam(npc: Npc, target: Player, side: Int) {
++        val type = ServerCacheManager.getNpc(GHOST.asRSCM(RSCMType.NPC)) ?: return
++        val (gx, gz) = GHOST_OFFSETS[side]
++        val sw = target.coords.translate(gx, gz)
++        val ghost = Npc(type, sw)
++        ghost.respawns = false
++        deps.npcRepo.add(ghost, GHOST_LIFETIME)
++        ghost.facePlayer(target)
++        ghost.anim("seq.cow_boss_stomp")
++        val (cx, cz) = stompAim(sw, target.coords)
++        val slammed = stompTiles(sw, cx, cz)
++        for (tile in slammed) deps.worldRepo.spotanimMap(STOMP_TILE_SPOTANIM, tile)
++        deps.worldQueues.add(STOMP_WINDUP) {
++            if (!npc.isSlotAssigned || npc.hitpoints <= 0) return@add
++            ghost.spotanim(STOMP_SELF_SPOTANIM)
++            for (tile in slammed) deps.worldRepo.spotanimMap(STOMP_TILE_SPOTANIM, tile)
++            if (target.coords in slammed) {
++                target.queueHit(
++                    source = npc,
++                    delay = 1,
++                    type = HitType.Typeless,
++                    damage = deps.random.of(DEMONIC_SPECIAL_MIN, DEMONIC_SPECIAL_MAX),
++                    modifier = deps.playerHitModifier,
++                )
++            }
++        }
++    }
++
++    /** A demonic projectile of [style] (0 magic, 1 melee, 2 ranged): stopped only by the matching prayer. */
++    private fun projectile(npc: Npc, target: Player, style: Int) {
++        npc.spotanim(PROJECTILE_LAUNCH[style])
++        target.spotanim(PROJECTILE_TRAVEL[style])
++        deps.worldQueues.add(PROJECTILE_FLIGHT) {
++            if (!npc.isSlotAssigned || npc.hitpoints <= 0) return@add
++            target.spotanim(PROJECTILE_IMPACT[style])
++            val protected = target.vars[PROJECTILE_PRAYER[style]] > 0
++            target.queueHit(
++                source = npc,
++                delay = 0,
++                type = HitType.Typeless,
++                damage = if (protected) 0 else deps.random.of(PROJECTILE_MIN, PROJECTILE_MAX),
++                modifier = deps.playerHitModifier,
++            )
++        }
++    }
++
+     private fun moo(npc: Npc) {
+         if (npc.vars[DEATH_SAID] == 0) {
+             npc.vars[DEATH_SAID] = 1
+@@ -206,7 +405,7 @@ constructor(
+                 source = npc,
+                 delay = 1,
+                 type = HitType.Typeless,
+-                damage = specialDamage(target),
++                damage = specialDamage(npc, target),
+                 modifier = deps.playerHitModifier,
+             )
+         }
+@@ -266,7 +465,7 @@ constructor(
+                 source = npc,
+                 delay = 1,
+                 type = HitType.Typeless,
+-                damage = specialDamage(target),
++                damage = specialDamage(npc, target),
+                 modifier = deps.playerHitModifier,
+             )
+         }
+@@ -278,8 +477,41 @@ constructor(
+ 
+     companion object {
+         const val BRUTUS = "npc.cowboss"
++        const val DEMONIC = "npc.cowboss_hardmode"
+         const val BRUTUS_SIZE = 3
+ 
++        private const val GHOST = "npc.cowboss_hardmode_ghost"
++        private const val GHOSTS = "brutus.ghosts"
++        private const val ENRAGE = "brutus.enrage"
++        private const val GHOST_SIDE = "varn.brutus_ghost_side"
++        private const val PROTECT_FROM_MELEE = "varbit.prayer_protectfrommelee"
++        const val DEMONIC_HITPOINTS = 1237
++        const val DEMONIC_PHASE_TWO_HP = 487
++        private const val DEMONIC_MELEE_MAX = 43
++        private const val DEMONIC_MELEE_THROUGH = 4
++        private const val DEMONIC_SPECIAL_MIN = 45
++        private const val DEMONIC_SPECIAL_MAX = 56
++        private const val GHOST_COUNT = 3
++        private const val GHOST_FIRST_DELAY = 2
++        private const val GHOST_GAP = 5
++        private const val GHOST_LIFETIME = 9
++        private const val GHOST_TURN_HP = 250
++        private const val PROJECTILE_FLIGHT = 3
++        private const val PROJECTILE_MIN = 20
++        private const val PROJECTILE_MAX = 32
++        private val PROJECTILE_ORDER = intArrayOf(0, 1, 2)
++        private val PROJECTILE_LAUNCH =
++            arrayOf("spotanim.vfx_cowboss_hm_launch_magic_01", "spotanim.vfx_cowboss_hm_launch_melee_01", "spotanim.vfx_cowboss_hm_launch_ranged_01")
++        private val PROJECTILE_TRAVEL =
++            arrayOf("spotanim.vfx_cowboss_hm_magic_01", "spotanim.vfx_cowboss_hm_melee_01", "spotanim.vfx_cowboss_hm_ranged_01")
++        private val PROJECTILE_IMPACT =
++            arrayOf("spotanim.vfx_cowboss_hm_impact_magic_01", "spotanim.vfx_cowboss_hm_impact_melee_01", "spotanim.vfx_cowboss_hm_impact_ranged_01")
++        private val PROJECTILE_PRAYER =
++            arrayOf("varbit.prayer_protectfrommagic", "varbit.prayer_protectfrommelee", "varbit.prayer_protectfrommissiles")
++
++        /** Where a 3x3 ghost stands to slam the player's tile: north, east, south, west (clockwise). */
++        private val GHOST_OFFSETS = arrayOf(-1 to 1, 1 to -1, -1 to -3, -3 to -1)
++
+         private const val NEXT_SPECIAL = "varn.brutus_next_special"
+         private const val AIM = "varn.brutus_aim"
+         private const val UNREACHED = "varn.brutus_unreached"
+diff --git a/content/bosses/brutus/src/main/kotlin/org/rsmod/content/bosses/brutus/BrutusInstance.kt b/content/bosses/brutus/src/main/kotlin/org/rsmod/content/bosses/brutus/BrutusInstance.kt
+index 9b3b8e5..5a28c3a 100644
+--- a/content/bosses/brutus/src/main/kotlin/org/rsmod/content/bosses/brutus/BrutusInstance.kt
++++ b/content/bosses/brutus/src/main/kotlin/org/rsmod/content/bosses/brutus/BrutusInstance.kt
+@@ -21,6 +21,7 @@ import org.rsmod.api.player.protect.ProtectedAccess
+ import org.rsmod.api.player.vars.boolVarBit
+ import org.rsmod.api.repo.loc.LocRepository
+ import org.rsmod.api.script.onEvent
++import org.rsmod.api.script.onOpObj3
+ import org.rsmod.api.table.MusicRow
+ import org.rsmod.content.quest.area.lumbridge.idesofmilk.IdesOfMilkQuest
+ import org.rsmod.game.entity.Npc
+@@ -44,6 +45,9 @@ constructor(
+ 
+     private var Player.dontAskAgain by boolVarBit("varbit.cowboss_regular_dontaskagain")
+ 
++    /** Players who took the abyssal potato from the home table: their run is against Demonic Brutus. */
++    private val demonicRuns = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Player, Boolean>())
++
+     override fun settingsRow(): String = "dbrow.instance_cowboss"
+ 
+     override fun area(): InstanceArea = AREA
+@@ -71,6 +75,9 @@ constructor(
+         }
+         onEvent<NpcStateEvents.Respawn> { if (npc.isType(Brutus.BRUTUS)) arrive(npc, fieldPlayer(npc)) }
+         onEnterObject { openGate() }
++        // The abyssal potato on the home plaza table: taking it feeds it to Brutus, and the run that
++        // follows is against his demonic form. The potato stays on the table for the next player.
++        onOpObj3(checkNotNull(ServerCacheManager.getItem(POTATO.asRSCM(RSCMType.OBJ)))) { takePotato() }
+         onExitObject { leaveGate() }
+         onExitObjectApproach2 { leaveField() }
+     }
+@@ -127,6 +134,28 @@ constructor(
+         startDialogue { mesbox(entersText) }
+     }
+ 
++    private suspend fun ProtectedAccess.takePotato() {
++        var go = false
++        startDialogue {
++            go =
++                choice2(
++                    "Yes, feed it to Brutus.", true,
++                    "No.", false,
++                    title = "Take the abyssal potato and face Demonic Brutus?",
++                )
++        }
++        if (!go) {
++            return
++        }
++        anim("seq.human_pickuptable")
++        demonicRuns += player
++        mesboxNp("You feed Brutus the abyssal potato. Something stirs in the pen...")
++        defaultInstanceEntry()
++        if (manager.sessionForPlayer(player) == null) {
++            demonicRuns -= player
++        }
++    }
++
+     private suspend fun ProtectedAccess.leaveGate() {
+         var leave = false
+         startDialogue {
+@@ -146,7 +175,7 @@ constructor(
+         minimapHideMap()
+         delay(1)
+         manager.leave(player, session, deps.mapClock.cycle)
+-        telejump(EXIT, TeleportType.Exempt)
++        telejump(if (demonicRuns.remove(player)) HOME_TABLE else EXIT, TeleportType.Exempt)
+         delay(2)
+         minimapReset()
+         fadeOverlay(0, FADE_BLACK, 0, FADE_CLEAR, FADE_CLIENT_CYCLES)
+@@ -165,10 +194,12 @@ constructor(
+ 
+     private fun spawnBrutus(player: Player, session: InstanceSession) {
+         val coords = manager.resolveCoord(session, SPAWN) ?: return
+-        val type = ServerCacheManager.getNpc(BRUTUS_ID) ?: return
++        val demonic = player in demonicRuns
++        val type = ServerCacheManager.getNpc(if (demonic) DEMONIC_ID else BRUTUS_ID) ?: return
+         val npc = Npc(type, coords)
+         deps.npcRepo.add(npc, Int.MAX_VALUE)
+-        npc.respawns = idesOfMilk.stage(player) >= IdesOfMilkQuest.STAGE_COMPLETE
++        // one potato, one attempt: the demonic form never comes back on its own
++        npc.respawns = !demonic && idesOfMilk.stage(player) >= IdesOfMilkQuest.STAGE_COMPLETE
+         if (!npc.respawns) {
+             npc.vars["varn.skip_killcount"] = 1
+         }
+@@ -204,6 +235,12 @@ constructor(
+ 
+     private companion object {
+         private val BRUTUS_ID = Brutus.BRUTUS.asRSCM(RSCMType.NPC)
++        private val DEMONIC_ID = Brutus.DEMONIC.asRSCM(RSCMType.NPC)
++
++        private const val POTATO = "obj.demonic_potato"
++
++        /** Beside the potato table on the home plaza, where a demonic run sends you back to. */
++        private val HOME_TABLE = CoordGrid(1983, 3482, 0)
+ 
+         private const val BOSS_MOOSIC = 8662
+ 
+diff --git a/content/bosses/brutus/src/main/resources/gamevals.toml b/content/bosses/brutus/src/main/resources/gamevals.toml
+index c59c21c..db91dae 100644
+--- a/content/bosses/brutus/src/main/resources/gamevals.toml
++++ b/content/bosses/brutus/src/main/resources/gamevals.toml
+@@ -15,6 +15,7 @@ brutus_aim = 64401
+ brutus_unreached = 64402
+ brutus_death_said = 64403
+ brutus_bell_rung = 64404
++brutus_ghost_side = 64405
+ 
+ [gamevals.varp]
+ brutus_deaths = 64410

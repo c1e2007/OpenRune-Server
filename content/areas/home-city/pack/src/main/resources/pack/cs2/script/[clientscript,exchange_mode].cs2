@@ -1,0 +1,36 @@
+// Switches between Buy (search on the left) and Sell (your inventory on the left), lights the
+// active tab and labels every button.
+[clientscript,exchange_mode](int $selling, string $confirm, string $hint)
+def_component $active = exchange:buytab;
+if ($selling = 1) {
+    $active = exchange:selltab;
+}
+~button_setup($active, exchange:buytab, "Buy");
+~button_setup($active, exchange:selltab, "Sell");
+if ($selling = 1) {
+    if_sethide(true, exchange:search);
+    if_sethide(true, exchange:hint);
+    if_sethide(false, exchange:invgrid);
+} else {
+    if_sethide(false, exchange:search);
+    if_sethide(false, exchange:hint);
+    if_sethide(true, exchange:invgrid);
+}
+~button_setup(null, exchange:search, "Search for an item...");
+if_settext($hint, exchange:hint);
+~button_setup(null, exchange:q_plus1, "+1");
+~button_setup(null, exchange:q_plus10, "+10");
+~button_setup(null, exchange:q_plus100, "+100");
+~button_setup(null, exchange:q_plus1000, "+1k");
+~button_setup(null, exchange:q_enter, "X");
+~button_setup(null, exchange:q_minus1, "-1");
+~button_setup(null, exchange:q_minus10, "-10");
+~button_setup(null, exchange:q_all, "All");
+~button_setup(null, exchange:q_reset, "Reset");
+~button_setup(null, exchange:confirm, $confirm);
+if ($selling = 1) {
+    ~exchange_inv_draw(exchange:invgrid);
+    if_setoninvtransmit("exchange_inv(exchange:invgrid){inv}", exchange:invgrid);
+} else {
+    if_setoninvtransmit(null, exchange:invgrid);
+}

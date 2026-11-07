@@ -1,0 +1,20 @@
+// Shows the selected boss on the right and moves the highlight in the list from $prev to $sel.
+[clientscript,boss_portal_detail](component $list, int $prev, int $sel, string $name, string $meta, string $area, string $desc, obj $obj1, obj $obj2, obj $obj3, obj $obj4, string $button)
+if ($prev >= 0) {
+    if (cc_find($list, calc($prev * 3)) = true) {
+        cc_setcolour(~boss_portal_rowcolour($prev));
+    }
+}
+if (cc_find($list, calc($sel * 3)) = true) {
+    cc_setcolour(0x5c4824);
+}
+if_settext($name, boss_portal:dname);
+if_settext($meta, boss_portal:dmeta);
+if_settext($area, boss_portal:darea);
+if_settext($desc, boss_portal:ddesc);
+cc_deleteall(boss_portal:drops);
+~boss_portal_drop(boss_portal:drops, 0, $obj1);
+~boss_portal_drop(boss_portal:drops, 1, $obj2);
+~boss_portal_drop(boss_portal:drops, 2, $obj3);
+~boss_portal_drop(boss_portal:drops, 3, $obj4);
+~button_setup(null, boss_portal:teleport, $button);

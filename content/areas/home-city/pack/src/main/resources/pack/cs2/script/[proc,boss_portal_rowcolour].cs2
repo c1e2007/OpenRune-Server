@@ -1,0 +1,5 @@
+[proc,boss_portal_rowcolour](int $index)(int)
+if (calc($index % 2) = 0) {
+    return(0x2b2318);
+}
+return(0x241d14);

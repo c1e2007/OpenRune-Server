@@ -1,0 +1,916 @@
+package net.runelite.cache.editor;
+
+import java.io.File;
+import java.util.*;
+import net.runelite.cache.definitions.LocationsDefinition;
+import net.runelite.cache.definitions.MapDefinition;
+import net.runelite.cache.definitions.ObjectDefinition;
+import net.runelite.cache.region.Location;
+import net.runelite.cache.region.Position;
+
+/**
+ * The home city (see content/areas/custom-maps/HOME_CITY_PLAN.md): a gothic citadel on an island
+ * at sea, laid out like Prifddinas. The Vestibule (the Sanctum raid lobby, opened north and south)
+ * is the centre; a ring boulevard runs round the town core; wards with one job each sit off it.
+ *
+ * Ground is painted at 8x8 sub-tile resolution (paths as smooth bands, the coast as a curve) and
+ * each tile then takes the overlay shape (path/rotation) that best matches what was painted on it,
+ * so path edges and the shoreline come out as smooth diagonals rather than staircases.
+ *
+ * Buildings have one wall per edge: Deathly Mansion brick on the outside face and Sanctum
+ * panelling on the inside face of the same edge (a wall shows its face toward its rotation, so the
+ * brick sits on the floor tile facing out and the panelling on the tile outside facing in).
+ *
+ * Usage: CityDesigner <editor cache dir>
+ */
+public class CityDesigner {
+    // The block's south-west square, and its size. The grid is 6x6 squares, but only the first
+    // WRITE_X columns are written: square 33 to the east holds real islands, and the island ends
+    // well short of it.
+    static final int SQ0X = 28, SQ0Z = 51, SQUARES = 6, WRITE_X = 5, G = SQUARES * 64, S = 8;
+    static final double CX = 191.5, CZ = 192;          // the Vestibule's centre, and the island's
+    static final int H = 30;
+    static final double RING_R = 54;
+
+    // ground
+    static final int U_GRASS[] = {50, 99, 98}, U_SAND = 67, U_SEABED = 68, U_DIRT = 63, U_DIRT_DARK = 62;
+    static final int O_WATER_SHALLOW = 442, O_WATER = 445, O_WATER_DEEP = 448, O_WATER_DEEPEST = 451;
+    static final int O_STONE = 23, O_BORDER = 11, O_TRAIL = 31, O_DARK = 228;
+    static final int U_EDGE = 55;      // the dark edging along roads, as an underlay so it blends softly
+
+    // architecture
+    static final int DM_WALL = 27082, DM_WINDOW = 27083;
+    static final int S_WALL = 64500, S_COLUMN = 64501, S_FLOOR_A = 64504, S_FLOOR_B = 64505;
+    static final int S_RUNNER_EDGE = 64507, S_MEDALLION = 64508, S_SIGIL = 64509;
+    static final int TORCH_W = 61501, TORCH_N = 61498, TORCH_E = 61499, TORCH_S = 61500;
+    static final int CANDELABRA = 60984, COUNTER = 612, BOOKCASE = 61696;
+
+    // function
+    static final int BANK_CHEST = 62187, POOL = 29239, ORNATE_POOL = 29241, RECRUITING_BOARD = 29776;
+    static final int SPELLBOOK_ALTAR = 7814, PRAYER_ALTAR = 409, PORTAL_NEXUS = 33408, CREVICE = 40386;
+    static final int FURNACE = 2030, ANVIL = 2097, RANGE = 21792, SPINNING_WHEEL = 14889, LOOM = 787;
+    static final int[] TREES = {1276, 10820, 10819, 10832, 10822, 10834};     // normal, oak, willow, maple, yew, magic
+    static final int[] ROCKS = {10943, 11360, 11362, 11364, 11366, 11368, 11370, 11372, 11374, 11376};
+    static final int GEM_ROCK = 11380;
+    static final int[] STALLS = {11730, 11729, 11731, 11732, 11733};           // cake, silk, gem, fur, spice
+
+    // dressing
+    static final int WELL = 884, BENCH = 1106, HEDGE = 1116, LANTERN_POST = 3434, BUSH = 1124, PALM = 1302;
+    static final int BOSS_PORTAL = 64600, POTATO_TABLE = 11892;
+    static final int ROWBOAT = 18186, CAGE = 21869, DOCK_PLANKS = 816, PILE = 1870;
+    static final int[] FLOWERBEDS = {1199, 1200, 1201};
+    static final int[] GRASS_TUFTS = {4735, 4736, 4737, 4738};
+
+    static MapEditorService svc;
+    static RegionModel template;
+
+    static int[][] under = new int[G][G], over = new int[G][G], height = new int[G][G];
+    static int[][] shape = new int[G][G], shapeRot = new int[G][G];
+    static boolean[][] land = new boolean[G][G], blocked = new boolean[G][G];
+    static boolean[][] solid = new boolean[G][G], ground = new boolean[G][G], decor = new boolean[G][G], used = new boolean[G][G];
+    static boolean[][] floor = new boolean[G][G], flat = new boolean[G][G];
+    static short[][] fine = new short[G * S][G * S];
+    static final List<int[]> locs = new ArrayList<>();  // id, type, rot, gx, gz
+    static Random rng = new Random(1471);
+
+    public static void main(String[] a) throws Exception {
+        svc = new MapEditorService(new File(a[0]), new JsonXteaKeyProvider(null));
+        svc.open();
+        template = svc.loadRegion(9843);
+
+        terrain();
+        layoutGround();      // paints paths, plaza, pier, water into the fine grid, flattens the core
+        resolveOverlays();
+        vestibule(160, 160);
+        buildings();
+        wards();
+        dressing();
+        write();
+        svc.close();
+    }
+
+    // ================================================================== noise
+
+    static double hash(int x, int z) {
+        long h = x * 374761393L + z * 668265263L + 1442695041L;
+        h = (h ^ (h >>> 13)) * 1274126177L;
+        return ((h ^ (h >>> 16)) & 0xFFFFFF) / (double) 0xFFFFFF;
+    }
+
+    static double vnoise(double x, double z) {
+        int xi = (int) Math.floor(x), zi = (int) Math.floor(z);
+        double fx = x - xi, fz = z - zi;
+        fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+        double a = hash(xi, zi), b = hash(xi + 1, zi), c = hash(xi, zi + 1), d = hash(xi + 1, zi + 1);
+        return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fz;
+    }
+
+    /** Fractal noise, roughly -1..1. */
+    static double fbm(double x, double z) {
+        double s = 0, amp = 1, norm = 0;
+        for (int o = 0; o < 4; o++) { s += amp * (vnoise(x, z) * 2 - 1); norm += amp; x *= 2.03; z *= 2.03; amp *= 0.5; }
+        return s / norm;
+    }
+
+    // ================================================================== terrain
+
+    /** Normalised distance from the island centre: below 1 is land. Organic coast with a harbour cove to the south. */
+    static double coast(double x, double z) {
+        double dx = (x - 192) / 104.0, dz = (z - 192) / 98.0;
+        double ang = Math.atan2(dz, dx);
+        double wobble = 1 + 0.06 * Math.sin(2 * ang + 0.3) + 0.05 * Math.sin(3 * ang + 1.1) + 0.035 * Math.sin(5 * ang + 2.0)
+            + 0.02 * Math.sin(9 * ang + 0.5) + 0.012 * Math.sin(17 * ang + 1.7) + 0.03 * fbm(x / 14.0, z / 14.0);
+        // the harbour cove, a bite out of the south shore round x 192
+        double cove = Math.exp(-Math.pow((ang + Math.PI / 2) / 0.16, 2));
+        wobble -= 0.17 * cove;
+        // a rocky headland to the south-east
+        wobble += 0.08 * Math.exp(-Math.pow((ang + Math.PI / 4) / 0.12, 2));
+        return Math.sqrt(dx * dx + dz * dz) / wobble;
+    }
+
+    static double beachWidth(double x, double z) {
+        double ang = Math.atan2(z - 192, x - 192);
+        return 0.06 + 0.025 * Math.sin(4 * ang + 1) + 0.015 * Math.sin(7 * ang + 2.2);
+    }
+
+    static double distCentre(double x, double z) { return Math.hypot(x - CX, z - CZ); }
+
+    /** The north hill, steep on its south face (the crevice is in it). */
+    static double hill(double x, double z) {
+        double dx = (x - 192) / 22.0, dz = (z - 274) / (z < 274 ? 13.0 : 24.0);
+        return 44 * Math.exp(-(dx * dx + dz * dz));
+    }
+
+    static final double CRATER_X = 250, CRATER_Z = 138, CRATER_R = 15;
+
+    static void terrain() {
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) {
+            double d = coast(x + 0.5, z + 0.5);
+            double core = distCentre(x, z);
+            double wild = core < 60 ? 0 : core > 74 ? 1 : (core - 60) / 14.0;
+            if (d < 1.0) {
+                land[x][z] = true;
+                double h = H + wild * (9 * fbm(x / 38.0, z / 38.0) + 3 * fbm(x / 9.0 + 40, z / 9.0)) + hill(x, z);
+                // crater: a bowl with a raised rim
+                double cr = Math.hypot(x - CRATER_X, z - CRATER_Z);
+                if (cr < CRATER_R) h = H + 10 - 34 * Math.pow(1 - Math.pow(cr / CRATER_R, 2), 0.7);
+                else if (cr < CRATER_R + 6) h += 10 * Math.sin((cr - CRATER_R) / 6 * Math.PI) + 10 * (1 - (cr - CRATER_R) / 6);
+                // the shore slopes down to the waterline
+                double bw = beachWidth(x, z);
+                if (d > 1 - bw * 2) { double t = (d - (1 - bw * 2)) / (bw * 2); h = h + (H - 7 - h) * t * t; }
+                height[x][z] = (int) Math.round(h);
+                under[x][z] = d > 1 - bw ? U_SAND : grass(x, z);
+                if (cr < CRATER_R + 2.5 + 1.5 * fbm(x / 3.0, z / 3.0)) under[x][z] = cr < CRATER_R * 0.8 ? U_DIRT_DARK : U_DIRT;
+                // the hill's bare south face round the crevice
+                if (z < 274 && z > 250 && Math.abs(x - 192) < 16 && hill(x, z) > 10 && fbm(x / 5.0, z / 5.0) > -0.25) under[x][z] = U_DIRT;
+            } else {
+                blocked[x][z] = true;
+                under[x][z] = d < 1.08 ? U_SAND : U_SEABED;
+                height[x][z] = (int) Math.round(Math.max(4, H - 10 - Math.min(16, (d - 1) * 45)));
+            }
+        }
+        headland();
+    }
+
+    /** The sea level round the harbour, and the dock's deck height (a bridge stands 30 above it). */
+    static final int HARBOUR_WATER = H - 10, DECK_H = HARBOUR_WATER + 30;
+    static final int HEADLAND_OUT = 7, HEADLAND_HALF = 6, HEADLAND_RISE = 24, HEADLAND_FLARE = 6;
+    /** Where the headland ends and the dock begins (grid z of its seaward edge). */
+    static int headlandTip, headlandShore;
+
+    /** Whether the point (x, z) is on the headland where it runs out past the old shore. */
+    static boolean inHeadland(double x, double z) {
+        double along = z - headlandTip;
+        if (along < 0 || z >= headlandShore + HEADLAND_FLARE) return false;
+        return Math.abs(x - 191.5) <= headlandHalf(x, z, along);
+    }
+
+    static double headlandHalf(double x, double z, double along) {
+        // narrow at the tip, flaring wide where it meets the cove's shore so no inlets are left
+        double flare = Math.max(0, along - 2);
+        return Math.min(13, HEADLAND_HALF + flare * flare * 0.35) + 0.6 * fbm(x / 4.0, z / 4.0);
+    }
+
+    /**
+     * The harbour headland: the island runs out into the cove along the south road and rises
+     * gently, over [HEADLAND_RISE] tiles, to the dock's deck height, so the dock leaves it level. It
+     * narrows towards its tip, with sand along its flanks sloping down to the water.
+     */
+    static void headland() {
+        int shore = 140;
+        while (shore > 0 && land[191][shore - 1] && land[192][shore - 1]) shore--;
+        headlandTip = shore - HEADLAND_OUT;
+        headlandShore = shore;
+        double cx = 191.5;
+        for (int z = headlandTip; z <= shore + HEADLAND_RISE; z++) for (int x = (int) cx - 14; x <= (int) cx + 14; x++) {
+            double along = z - headlandTip;
+            // half-width: narrow at the tip, opening into the shore
+            double half = headlandHalf(x + 0.5, z + 0.5, along);
+            double dx = Math.abs(x + 0.5 - cx);
+            if (z < shore && dx > half) continue;
+            // the rise: deck height at the tip, easing down to the land around it
+            double t = Math.min(1, along / HEADLAND_RISE);
+            double crest = DECK_H - (DECK_H - H) * t * t * (3 - 2 * t);
+            // flanks ease down to just above the sea at the headland's edge
+            double e = Math.min(1, Math.max(0, (dx - (half - 5)) / 5));
+            double edgeH = HARBOUR_WATER + 3;
+            int h = (int) Math.round(crest - (crest - edgeH) * e * e * (3 - 2 * e));
+            if (!land[x][z]) {
+                if (!inHeadland(x + 0.5, z + 0.5)) continue;
+                land[x][z] = true; blocked[x][z] = false;
+                under[x][z] = dx > half - 2 ? U_SAND : grass(x, z);
+                height[x][z] = Math.max(h, HARBOUR_WATER + 3);
+            } else if (h > height[x][z]) {
+                height[x][z] = h;
+            }
+        }
+    }
+
+    /** Grass in soft natural patches. */
+    static int grass(int x, int z) {
+        double n = fbm(x / 22.0 + 7, z / 22.0 - 3);
+        return n > 0.08 ? U_GRASS[2] : n < -0.22 ? U_GRASS[1] : U_GRASS[0];
+    }
+
+    // ================================================================== the fine (sub-tile) ground layer
+
+    interface Region { boolean in(double x, double z); }
+
+    static boolean[][] edging = new boolean[G][G];
+
+    /** Marks the tiles whose centres are inside [r] for the dark road edging underlay. */
+    static void edge(double x0, double z0, double x1, double z1, Region r) {
+        for (int x = Math.max(0, (int) x0 - 1); x <= Math.min(G - 1, (int) x1 + 1); x++)
+            for (int z = Math.max(0, (int) z0 - 1); z <= Math.min(G - 1, (int) z1 + 1); z++)
+                if (r.in(x + 0.5, z + 0.5) && land[x][z]) edging[x][z] = true;
+    }
+
+    /** Paints [id] over every sub-cell whose centre is inside [r], within the bounding box. */
+    static void paint(double x0, double z0, double x1, double z1, int id, Region r) {
+        int fx0 = Math.max(0, (int) Math.floor(x0 * S)), fz0 = Math.max(0, (int) Math.floor(z0 * S));
+        int fx1 = Math.min(G * S - 1, (int) Math.ceil(x1 * S)), fz1 = Math.min(G * S - 1, (int) Math.ceil(z1 * S));
+        for (int fx = fx0; fx <= fx1; fx++) for (int fz = fz0; fz <= fz1; fz++) {
+            double x = (fx + 0.5) / S, z = (fz + 0.5) / S;
+            if (r.in(x, z)) fine[fx][fz] = (short) id;
+        }
+    }
+
+    /** A band [w] wide along the segment a-b, with round ends. */
+    static void band(double ax, double az, double bx, double bz, double w, int id) {
+        double r = w / 2;
+        paint(Math.min(ax, bx) - r, Math.min(az, bz) - r, Math.max(ax, bx) + r, Math.max(az, bz) + r, id, (x, z) -> segDist(x, z, ax, az, bx, bz) <= r && onLand(x, z));
+    }
+
+    /** A bordered road: a wider band of border stone, then the road itself. */
+    static void road(double ax, double az, double bx, double bz, double w) {
+        double r = w / 2 + 1.5;
+        edge(Math.min(ax, bx) - r, Math.min(az, bz) - r, Math.max(ax, bx) + r, Math.max(az, bz) + r, (x, z) -> segDist(x, z, ax, az, bx, bz) <= r);
+        band(ax, az, bx, bz, w, O_STONE);
+    }
+
+    /** A gravel trail along a gently wandering line. */
+    static void trail(double ax, double az, double bx, double bz, double w) {
+        int n = (int) Math.max(2, Math.hypot(bx - ax, bz - az) / 4);
+        double px = ax, pz = az;
+        for (int i = 1; i <= n; i++) {
+            double t = (double) i / n;
+            double wob = i == n ? 0 : 2.2 * Math.sin(t * Math.PI) * fbm(t * 3 + ax, az);
+            double nx = ax + (bx - ax) * t + wob * -(bz - az) / Math.hypot(bx - ax, bz - az);
+            double nz = az + (bz - az) * t + wob * (bx - ax) / Math.hypot(bx - ax, bz - az);
+            band(px, pz, nx, nz, w, O_TRAIL);
+            px = nx; pz = nz;
+        }
+    }
+
+    static double segDist(double x, double z, double ax, double az, double bx, double bz) {
+        double vx = bx - ax, vz = bz - az, len = vx * vx + vz * vz;
+        double t = len == 0 ? 0 : Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / len));
+        return Math.hypot(x - (ax + vx * t), z - (az + vz * t));
+    }
+
+    static boolean onLand(double x, double z) { return coast(x, z) < 1.0; }
+
+    /** Rounded rectangle test. */
+    static boolean roundRect(double x, double z, double x0, double z0, double x1, double z1, double r) {
+        double cx = Math.max(x0 + r, Math.min(x1 - r, x)), cz = Math.max(z0 + r, Math.min(z1 - r, z));
+        return x >= x0 && x <= x1 && z >= z0 && z <= z1 && Math.hypot(x - cx, z - cz) <= r;
+    }
+
+    // plaza bounds (continuous)
+    static final double PX0 = 170, PX1 = 214, PZ0 = 201, PZ1 = 225;
+    static final double AVE_Z = 204.5;
+
+    static void layoutGround() {
+        // sea, in bands
+        for (int fx = 0; fx < G * S; fx++) for (int fz = 0; fz < G * S; fz++) {
+            double d = coast((fx + 0.5) / S, (fz + 0.5) / S);
+            if (d >= 1 && !inHeadland((fx + 0.5) / S, (fz + 0.5) / S)) fine[fx][fz] = (short) (d < 1.05 ? O_WATER_SHALLOW : d < 1.18 ? O_WATER : d < 1.45 ? O_WATER_DEEP : O_WATER_DEEPEST);
+        }
+        // the ring boulevard
+        edge(CX - RING_R - 4, CZ - RING_R - 4, CX + RING_R + 4, CZ + RING_R + 4, (x, z) -> Math.abs(distCentre(x, z) - RING_R) <= 3.4);
+        paint(CX - RING_R - 3, CZ - RING_R - 3, CX + RING_R + 3, CZ + RING_R + 3, O_STONE, (x, z) -> Math.abs(distCentre(x, z) - RING_R) <= 1.6);
+        // the avenue east-west across the core, and the spines north (to the crevice) and south (to the harbour)
+        road(CX - RING_R, AVE_Z, CX + RING_R, AVE_Z, 3);
+        road(192, PZ1, 192, 252, 4);
+        road(192, 186, 192, headlandTip + 1, 4);
+
+        // the portal plaza: bordered stone with four round lawns
+        edge(PX0 - 3, PZ0 - 3, PX1 + 3, PZ1 + 3, (x, z) -> roundRect(x, z, PX0 - 1.6, PZ0 - 1.6, PX1 + 1.6, PZ1 + 1.6, 7) && !inLawn(x, z));
+        paint(PX0, PZ0, PX1, PZ1, O_STONE, (x, z) -> roundRect(x, z, PX0, PZ0, PX1, PZ1, 5.5));
+        for (double[] l : LAWNS) paint(l[0] - 5, l[1] - 5, l[0] + 5, l[1] + 5, 0, (x, z) -> Math.hypot(x - l[0], z - l[1]) <= 3.9);
+        // the walk from the Vestibule's north arch into the plaza
+        road(192, 198, 192, PZ0 + 1, 4);
+        // lanes from the avenue to each hall door
+        for (double[] d : new double[][]{{158, 207}, {158, 199}, {226, 207}, {226, 199}}) road(d[0], AVE_Z, d[0], d[1], 2);
+        // the crevice forecourt
+        paint(184, 250, 200, 258, O_TRAIL, (x, z) -> Math.hypot((x - 192) / 7.0, (z - 253.5) / 3.6) <= 1);
+
+        // the town core and the halls are level
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) if (land[x][z] && distCentre(x, z) < 60) flat[x][z] = true;
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) if (flat[x][z]) height[x][z] = H;
+    }
+
+    static final double[][] LAWNS = {{176, 207}, {208, 207}, {176, 219}, {208, 219}};
+    static final double GROVE_X = 136, GROVE_Z = 252;
+
+    static boolean inLawn(double x, double z) {
+        for (double[] l : LAWNS) if (Math.hypot(x - l[0], z - l[1]) <= 4.6) return true;
+        return false;
+    }
+    static final int PIER_X0 = 190, PIER_X1 = 194, PIER_Z0 = 92, PIER_Z1 = 118;
+
+    /** Each tile takes the overlay shape that best matches its 8x8 painted sub-cells. */
+    static void resolveOverlays() {
+        byte[][] masks = new byte[12 * 4][];
+        for (int p = 1; p <= 11; p++) for (int r = 0; r < 4; r++) masks[p * 4 + r] = MapRenderer.maskFor(p, r);
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) {
+            Map<Integer, Integer> count = new HashMap<>();
+            for (int i = 0; i < S; i++) for (int j = 0; j < S; j++) count.merge((int) fine[x * S + i][z * S + j], 1, Integer::sum);
+            int best = 0, bestN = 0;
+            for (Map.Entry<Integer, Integer> e : count.entrySet()) if (e.getKey() != 0 && e.getValue() > bestN) { best = e.getKey(); bestN = e.getValue(); }
+            int n = S * S;
+            // shape against the painted area as a whole (any id), so a road's edge is smooth even where
+            // its border and its middle share a tile; tiles with no bare ground are simply full
+            int empty = count.getOrDefault(0, 0);
+            if (best == 0 || n - empty <= 6) continue;
+            if (empty > 6) {
+                // a shaped tile shows one overlay: the one along its edge with bare ground (a road's
+                // border, not its middle), or the teeth of the middle show through the border
+                Map<Integer, Integer> edge = new HashMap<>();
+                for (int i = 0; i < S; i++) for (int j = 0; j < S; j++) {
+                    int id = fine[x * S + i][z * S + j];
+                    if (id == 0) continue;
+                    boolean touches = false;
+                    for (int[] d : DIR) { int ii = i + d[0], jj = j + d[1]; if (ii >= 0 && jj >= 0 && ii < S && jj < S && fine[x * S + ii][z * S + jj] == 0) touches = true; }
+                    if (touches) edge.merge(id, 1, Integer::sum);
+                }
+                int eb = 0;
+                for (Map.Entry<Integer, Integer> e : edge.entrySet()) if (e.getValue() > eb) { eb = e.getValue(); best = e.getKey(); }
+            }
+            over[x][z] = best;
+            if (empty <= 6) continue;                                       // full tile
+            // shaped: the mask with the fewest mismatches
+            int bp = 0, br = 0, err = Integer.MAX_VALUE;
+            // straight, diagonal and corner cuts only: the shallow wedges (paths 2-5) read as saw
+            // teeth when one repeats along an edge
+            for (int p = 1; p <= 11; p++) for (int r = 0; r < 4; r++) {
+                byte[] m = masks[p * 4 + r]; int e = p >= 2 && p <= 5 ? 3 : 0;
+                for (int row = 0; row < S; row++) for (int col = 0; col < S; col++) {
+                    int mode = Integer.getInteger("shapeMode", 0); int fc = (mode & 2) != 0 ? S - 1 - col : col, fr = (mode & 1) != 0 ? row : S - 1 - row; boolean want = fine[x * S + fc][z * S + fr] != 0;
+                    if ((m[row * S + col] != 0) != want) e++;
+                }
+                if (e < err) { err = e; bp = p; br = r; }
+            }
+            if (err <= 10) { shape[x][z] = bp; shapeRot[x][z] = br; }
+            else if (n - empty < n / 2) over[x][z] = 0;
+        }
+        // walkability follows the ground, as on the real map: the water along the shore is blocked so
+        // no one walks into the sea, while the open sea beyond stays open (Sailing launches and
+        // moors boats only on open water)
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) {
+            boolean isWater = over[x][z] >= O_WATER_SHALLOW && over[x][z] <= O_WATER_DEEPEST;
+            if (isWater && shape[x][z] == 0 && nearShore(x, z)) blocked[x][z] = true;
+            if (edging[x][z] && !isWater) under[x][z] = U_EDGE;
+            if (over[x][z] != 0 && !isWater) used[x][z] = true;
+        }
+    }
+
+    /** Whether water tile (x, z) touches land (within a tile). */
+    static boolean nearShore(int x, int z) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            int nx = x + dx, nz = z + dz;
+            if (nx < 0 || nz < 0 || nx >= G || nz >= G) continue;
+            boolean w = over[nx][nz] >= O_WATER_SHALLOW && over[nx][nz] <= O_WATER_DEEPEST && shape[nx][nz] == 0;
+            if (!w) return true;
+        }
+        return false;
+    }
+
+    // ================================================================== placement
+
+    /** Doorway tiles (every building's openings): no wall decoration goes in or right beside one. */
+    static final Set<Long> doorways = new HashSet<>();
+
+    static void add(int id, int type, int rot, int x, int z) {
+        if (type == 4 && (doorways.contains(key(x, z)) || doorways.contains(key(x + 1, z)) || doorways.contains(key(x - 1, z))
+            || doorways.contains(key(x, z + 1)) || doorways.contains(key(x, z - 1)))) return;
+        if (type == 22) { if (ground[x][z]) return; ground[x][z] = true; }
+        if (type >= 4 && type <= 8) { if (decor[x][z]) return; decor[x][z] = true; }
+        locs.add(new int[]{id, type, rot, x, z});
+    }
+
+    static int[] size(int id, int rot) {
+        ObjectDefinition d = svc.getObject(id);
+        int w = d == null ? 1 : d.getSizeX(), h = d == null ? 1 : d.getSizeY();
+        return (rot & 1) == 1 ? new int[]{h, w} : new int[]{w, h};
+    }
+
+    /** Type 10 object if its footprint is free (on walkable land, nothing there). */
+    static boolean place(int id, int rot, int x, int z) { return placeOn(id, rot, x, z, false); }
+
+    static boolean placeOn(int id, int rot, int x, int z, boolean water) {
+        int[] s = size(id, rot);
+        for (int dx = 0; dx < s[0]; dx++) for (int dz = 0; dz < s[1]; dz++) {
+            int px = x + dx, pz = z + dz;
+            if (px < 0 || pz < 0 || px >= G || pz >= G || solid[px][pz]) return false;
+            if (water ? land[px][pz] : !land[px][pz] || blocked[px][pz]) return false;
+        }
+        for (int dx = 0; dx < s[0]; dx++) for (int dz = 0; dz < s[1]; dz++) solid[x + dx][z + dz] = true;
+        add(id, 10, rot, x, z);
+        return true;
+    }
+
+    static void keep(int x0, int z0, int x1, int z1) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) solid[x][z] = true;
+    }
+
+    /** Nothing built or paved within [r] tiles. */
+    static boolean clearOf(int x, int z, int r) {
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            int px = x + dx, pz = z + dz;
+            if (px < 0 || pz < 0 || px >= G || pz >= G || used[px][pz] || floor[px][pz]) return false;
+        }
+        return true;
+    }
+
+    // ================================================================== buildings
+
+    static final int[][] DIR = {{-1, 0}, {0, 1}, {1, 0}, {0, -1}};   // W N E S: wall rotation r faces DIR[r]
+
+    /**
+     * A hall: [in] is its floor. Each outward edge of the floor gets a Sanctum wall on the inside
+     * tile and a Deathly Mansion wall on the outside tile of the same edge, facing back, so it is
+     * one wall: panelled inside, brick outside. [openings] are floor tiles left open (doorways).
+     */
+    static void building(boolean[][] in, int[][] openings, boolean windows) {
+        Set<Long> open = new HashSet<>();
+        for (int[] o : openings) { open.add(key(o[0], o[1])); doorways.add(key(o[0], o[1])); }
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) if (in[x][z]) {
+            floor[x][z] = true; used[x][z] = true; height[x][z] = H; over[x][z] = O_DARK; shape[x][z] = 0;
+        }
+        for (int x = 1; x < G - 1; x++) for (int z = 1; z < G - 1; z++) {
+            if (!in[x][z] || open.contains(key(x, z))) continue;
+            boolean[] out = new boolean[4]; int c = 0;
+            for (int r = 0; r < 4; r++) if (!in[x + DIR[r][0]][z + DIR[r][1]]) { out[r] = true; c++; }
+            if (c == 0) continue;
+            if (c >= 2) { for (int r = 0; r < 4; r++) if (out[r] && out[(r + 1) % 4]) { add(DM_WALL, 2, r, x, z); break; } }
+            else {
+                int r = 0; while (!out[r]) r++;
+                boolean window = windows && ((r == 1 || r == 3) ? x : z) % 4 == 1;
+                add(window ? DM_WINDOW : DM_WALL, 0, r, x, z);
+            }
+            for (int r = 0; r < 4; r++) if (out[r]) {
+                int nx = x + DIR[r][0], nz = z + DIR[r][1];
+                locs.add(new int[]{S_WALL, 0, (r + 2) & 3, nx, nz});
+                solid[nx][nz] = true; used[nx][nz] = true;
+            }
+        }
+        for (int[] o : openings) solid[o[0]][o[1]] = true;
+    }
+
+    static long key(int x, int z) { return ((long) x << 16) | z; }
+
+    static boolean[][] rect(int x0, int z0, int x1, int z1) {
+        boolean[][] in = new boolean[G][G];
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) in[x][z] = true;
+        return in;
+    }
+
+    /** Marble floor, torches along the walls, optionally columns in from the corners. */
+    static void interior(int x0, int z0, int x1, int z1, boolean columns) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) if (!ground[x][z]) add(((x + z) & 1) == 0 ? S_FLOOR_A : S_FLOOR_B, 22, (x * 7 + z * 3) & 3, x, z);
+        if (columns) for (int[] p : new int[][]{{x0 + 1, z0 + 1}, {x1 - 1, z0 + 1}, {x0 + 1, z1 - 1}, {x1 - 1, z1 - 1}}) place(S_COLUMN, 0, p[0], p[1]);
+        for (int x = x0 + 3; x <= x1 - 3; x += 5) { add(TORCH_N, 4, 1, x, z1); add(TORCH_S, 4, 3, x, z0); }
+        for (int z = z0 + 3; z <= z1 - 3; z += 5) { add(TORCH_W, 4, 0, x0, z); add(TORCH_E, 4, 2, x1, z); }
+    }
+
+    /** A doorway in a hall's wall: two floor tiles left open, kept clear inside, a lantern each side outside. */
+    static int[][] door(int x, int z, int outDir) {
+        int[] d = DIR[outDir];
+        int ox = x + (d[0] == 0 ? 1 : 0), oz = z + (d[1] == 0 ? 1 : 0);   // the second tile, along the wall
+        for (int k = -2; k <= 0; k++) { solid[x + d[0] * k][z + d[1] * k] = true; solid[ox + d[0] * k][oz + d[1] * k] = true; }
+        int ax = x + d[0] * 2 - (d[0] == 0 ? 2 : 0), az = z + d[1] * 2 - (d[1] == 0 ? 2 : 0);
+        int bx = ox + d[0] * 2 + (d[0] == 0 ? 2 : 0), bz = oz + d[1] * 2 + (d[1] == 0 ? 2 : 0);
+        place(LANTERN_POST, 0, ax, az);
+        place(LANTERN_POST, 0, bx, bz);
+        return new int[][]{{x, z}, {ox, oz}};
+    }
+
+    static int[][] concat(int[][] a, int[][] b) { int[][] c = Arrays.copyOf(a, a.length + b.length); System.arraycopy(b, 0, c, a.length, b.length); return c; }
+
+    /**
+     * The Vestibule at offset (ox, oz) (its own local coords 21..42 x 26..38), opened to the
+     * city: open archways north and south, so the plaza and the harbour walk run through it.
+     */
+    static void vestibule(int ox, int oz) {
+        int x0 = ox + 23, z0 = oz + 26, x1 = ox + 40, z1 = oz + 38;
+        boolean[][] in = rect(x0, z0, x1, z1);
+        for (int z = oz + 31; z <= oz + 33; z++) { in[ox + 21][z] = in[ox + 22][z] = in[ox + 41][z] = in[ox + 42][z] = true; }
+        building(in, new int[][]{{ox + 31, z1}, {ox + 32, z1}, {ox + 31, z0}, {ox + 32, z0}}, false);
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) add(S_SIGIL + i * 4 + j, 22, 0, ox + 30 + i, oz + 30 + j);
+        for (int z = z0; z <= z1; z++) { add(S_RUNNER_EDGE, 22, 0, ox + 31, z); add(S_RUNNER_EDGE, 22, 2, ox + 32, z); }
+        for (int z = oz + 31; z <= oz + 33; z++) for (int x : new int[]{ox + 21, ox + 22, ox + 41, ox + 42}) add(S_MEDALLION, 22, 0, x, z);
+        for (int x = ox + 21; x <= ox + 42; x++) for (int z = z0; z <= z1; z++) if (floor[x][z] && !ground[x][z]) add(((x + z) & 1) == 0 ? S_FLOOR_A : S_FLOOR_B, 22, (x * 7 + z * 3) & 3, x, z);
+        keep(ox + 30, z0 - 2, ox + 33, z1 + 2);
+        for (int x : new int[]{ox + 25, ox + 38}) { place(S_COLUMN, 0, x, z0 + 1); place(S_COLUMN, 0, x, z1 - 1); }
+        for (int[] p : new int[][]{{x0 + 1, oz + 30}, {x0 + 1, oz + 34}, {x1 - 1, oz + 30}, {x1 - 1, oz + 34}}) place(S_COLUMN, 0, p[0], p[1]);
+        place(POOL, 0, ox + 21, oz + 32);
+        place(BANK_CHEST, 1, ox + 41, oz + 32);
+        add(RECRUITING_BOARD, 4, 1, ox + 29, z1);
+        int[][] sconces = {{ox + 28, z1, 1}, {ox + 35, z1, 1}, {ox + 28, z0, 3}, {ox + 35, z0, 3}, {x0, oz + 28, 0}, {x0, oz + 36, 0}, {x1, oz + 28, 2}, {x1, oz + 36, 2}};
+        int[] torch = {TORCH_W, TORCH_N, TORCH_E, TORCH_S};
+        for (int[] p : sconces) add(torch[p[2]], 4, p[2], p[0], p[1]);
+        for (int[] c : new int[][]{{ox + 29, z1 - 1}, {ox + 34, z1 - 1}, {ox + 29, z0 + 1}, {ox + 34, z0 + 1}}) place(CANDELABRA, 0, c[0], c[1]);
+        // lanterns flanking the north arch outside (the south arch opens into the Grand Exchange's walkway)
+        place(LANTERN_POST, 0, ox + 29, z1 + 2);
+        place(LANTERN_POST, 0, ox + 34, z1 + 2);
+    }
+
+    static void buildings() {
+        // Forge hall: north of the avenue, west of the plaza. One furnace, two anvils, the spinning wheel and loom.
+        {
+            int x0 = 150, z0 = 208, x1 = 165, z1 = 219;
+            building(rect(x0, z0, x1, z1), door(157, z0, 3), true);
+            interior(x0, z0, x1, z1, false);
+            place(FURNACE, 0, x0 + 2, z1 - 3);
+            place(ANVIL, 1, x0 + 7, z1 - 2);
+            place(ANVIL, 1, x0 + 10, z1 - 2);
+            place(SPINNING_WHEEL, 0, x1 - 2, z0 + 3);
+            place(LOOM, 0, x1 - 2, z0 + 6);
+        }
+        // The inn: south of the avenue, west. The range, a bar, a few tables.
+        {
+            int x0 = 150, z0 = 185, x1 = 165, z1 = 198;
+            building(rect(x0, z0, x1, z1), door(157, z1, 1), true);
+            interior(x0, z0, x1, z1, true);
+            place(RANGE, 0, x0 + 2, z0 + 1);
+            for (int x = x1 - 8; x <= x1 - 2; x += 2) place(COUNTER, 0, x, z0 + 3);   // the bar
+            place(BOOKCASE, 0, x1 - 4, z0 + 1);
+            for (int[] c : new int[][]{{x0 + 3, z1 - 3}, {x1 - 3, z1 - 3}}) place(CANDELABRA, 0, c[0], c[1]);
+        }
+        // The guild hall: north of the avenue, east. Room for the slayer master, the guide and other NPCs.
+        {
+            int x0 = 218, z0 = 208, x1 = 232, z1 = 219;
+            building(rect(x0, z0, x1, z1), door(225, z0, 3), true);
+            interior(x0, z0, x1, z1, true);
+            for (int x = x0 + 3; x <= x1 - 3; x += 3) place(BOOKCASE, 0, x, z1 - 1);
+            for (int x = x0 + 4; x <= x1 - 5; x += 2) place(COUNTER, 0, x, z1 - 4);
+            for (int[] c : new int[][]{{x0 + 2, z0 + 4}, {x1 - 2, z0 + 4}}) place(CANDELABRA, 0, c[0], c[1]);
+        }
+        // The rites hall: south of the avenue, east. The spellbook altar, the ornate pool, a prayer altar.
+        {
+            int x0 = 218, z0 = 183, x1 = 232, z1 = 198;
+            building(rect(x0, z0, x1, z1), door(225, z1, 1), true);
+            interior(x0, z0, x1, z1, true);
+            for (int z = z0 + 4; z <= z1; z++) { add(S_RUNNER_EDGE, 22, 0, 225, z); add(S_RUNNER_EDGE, 22, 2, 226, z); }
+            place(SPELLBOOK_ALTAR, 0, 224, z0 + 2);
+            place(ORNATE_POOL, 0, x0 + 2, z0 + 6);
+            place(PRAYER_ALTAR, 0, x1 - 3, z0 + 6);
+            for (int[] c : new int[][]{{222, z0 + 2}, {229, z0 + 2}, {222, z0 + 9}, {229, z0 + 9}}) place(CANDELABRA, 0, c[0], c[1]);
+        }
+    }
+
+    // ================================================================== wards
+
+    static void wards() throws Exception {
+        plaza();
+        grandExchange();
+        grove();
+        crater();
+        crevice();
+        harbour();
+    }
+
+    /** The Grand Exchange plaza's centre (continuous) and radius; the counter's box is 6x6 tiles round it. */
+    static final double GE_X = 192, GE_Z = 162, GE_R = 12.5;
+    static final int GE_EXCHANGE = 10061, GE_BANK = 10060;
+
+    /**
+     * The Grand Exchange hall: a round hall south of the Vestibule, joined to its south arch by a
+     * walkway, built like the other halls (one wall per edge, Deathly Mansion brick outside and
+     * Sanctum panelling inside, black marble floor). Inside, the real GE's octagonal counter
+     * (Exchange and Bank booths, straight on the sides, diagonal on the cut corners, facing out)
+     * with the four clerks behind it (content/other/grand-exchange), the Sanctum's red runners
+     * leading to it from the walkway and the south door, and a dark Sanctum column at its heart.
+     * The south door lets the spine road carry on to the harbour.
+     */
+    static void grandExchange() {
+        boolean[][] in = new boolean[G][G];
+        for (int x = (int) GE_X - 14; x <= GE_X + 14; x++) for (int z = (int) GE_Z - 14; z <= GE_Z + 14; z++)
+            if (Math.hypot(x + 0.5 - GE_X, z + 0.5 - GE_Z) <= GE_R) in[x][z] = true;
+        // the walkway up to the Vestibule's south arch
+        int walkTop = 185;
+        int walkBottom = 0;
+        for (int z = (int) GE_Z; z <= walkTop; z++) for (int x = 190; x <= 193; x++) in[x][z] = true;
+        // doorways: the walkway's end against the Vestibule, and the south door on the spine
+        int south = (int) GE_Z;
+        while (in[191][south - 1]) south--;
+        int[][] openings = {{190, walkTop}, {191, walkTop}, {192, walkTop}, {193, walkTop}, {191, south}, {192, south}};
+        building(in, openings, true);
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) if (in[x][z] && !ground[x][z]) add(((x + z) & 1) == 0 ? S_FLOOR_A : S_FLOOR_B, 22, (x * 7 + z * 3) & 3, x, z);
+        // torches round the hall's walls, as in the other halls
+        for (int k = 0; k < 12; k++) {
+            double a = k * Math.PI / 6 + Math.PI / 12;
+            int x = (int) Math.floor(GE_X + (GE_R - 0.6) * Math.cos(a)), z = (int) Math.floor(GE_Z + (GE_R - 0.6) * Math.sin(a));
+            if (!in[x][z]) continue;
+            int r = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a)) ? (Math.cos(a) < 0 ? 0 : 2) : (Math.sin(a) > 0 ? 1 : 3);
+            int[] torch = {TORCH_W, TORCH_N, TORCH_E, TORCH_S};
+            int nx = x + DIR[r][0], nz = z + DIR[r][1];
+            if (!in[nx][nz]) add(torch[r], 4, r, x, z);
+        }
+
+        int x0 = 189, z0 = 159, x1 = 194, z1 = 164;
+        // red runners from the walkway and the south door to the counter
+        for (int z = z1 + 1; z <= walkTop; z++) { add(S_RUNNER_EDGE, 22, 0, 191, z); add(S_RUNNER_EDGE, 22, 2, 192, z); }
+        for (int z = south; z < z0; z++) { add(S_RUNNER_EDGE, 22, 0, 191, z); add(S_RUNNER_EDGE, 22, 2, 192, z); }
+        // the counter: booths on the box's edge tiles, alternating Exchange and Bank along each side
+        for (int x = x0 + 1; x < x1; x++) {
+            int booth = (x - x0) % 3 == 1 ? GE_EXCHANGE : GE_BANK;
+            locs.add(new int[]{booth, 0, 1, x, z1});
+            locs.add(new int[]{booth, 0, 3, x, z0});
+        }
+        for (int z = z0 + 1; z < z1; z++) {
+            int booth = (z - z0) % 3 == 1 ? GE_EXCHANGE : GE_BANK;
+            locs.add(new int[]{booth, 0, 0, x0, z});
+            locs.add(new int[]{booth, 0, 2, x1, z});
+        }
+        // the cut corners: diagonal Exchange booths
+        locs.add(new int[]{GE_EXCHANGE, 9, 0, x0, z1});
+        locs.add(new int[]{GE_EXCHANGE, 9, 1, x1, z1});
+        locs.add(new int[]{GE_EXCHANGE, 9, 2, x1, z0});
+        locs.add(new int[]{GE_EXCHANGE, 9, 3, x0, z0});
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) solid[x][z] = true;
+        // the heart of it
+        locs.add(new int[]{S_COLUMN, 10, 0, 191, 161});
+    }
+
+    static void plaza() {
+        place(PORTAL_NEXUS, 0, 191, 212);
+        // a birdcage either side of the portal (the caged man and woman stand in them, see
+        // content/areas/home-city CagedFolk)
+        place(CAGE, 0, 188, 211);
+        place(CAGE, 0, 193, 211);
+        keep(188, 209, 195, 216);
+        // the Boss Portal, in the open north-east of the plaza (content/areas/home-city BossPortal)
+        place(BOSS_PORTAL, 0, 199, 220);
+        keep(197, 218, 202, 223);
+        // benches round the portal circle, facing in
+
+        // the lawns: a tree in each, ringed with flowerbeds
+        for (double[] l : LAWNS) {
+            int lx = (int) l[0], lz = (int) l[1];
+            place(TREES[0], 0, lx - 1, lz - 1);
+            for (int i = 0; i < 12; i++) {
+                double a = i * Math.PI / 6;
+                int fx = (int) Math.round(l[0] + 3.0 * Math.cos(a) - 0.5), fz = (int) Math.round(l[1] + 3.0 * Math.sin(a) - 0.5);
+                if (over[fx][fz] == 0) place(FLOWERBEDS[i % 3], 0, fx, fz);
+            }
+        }
+        // lanterns round the plaza's edge, benches facing the avenue
+        for (int x = 172; x <= 212; x += 8) { place(LANTERN_POST, 0, x, 223); }
+        for (int z = 203; z <= 223; z += 10) { place(LANTERN_POST, 0, 171, z); place(LANTERN_POST, 0, 212, z); }
+        // hedges framing the plaza on its open sides, broken where the avenue runs through
+        for (int z = 207; z <= 222; z++) { place(HEDGE, 0, 168, z); place(HEDGE, 0, 215, z); }
+    }
+
+    /** The grove: trees in natural clumps, the best ones deepest in. */
+    static void grove() {
+        int[] counts = {6, 6, 4, 5, 4, 3};
+        double[] radius = {17, 14, 11, 9, 6, 3};
+        for (int kind = 0; kind < TREES.length; kind++) {
+            int placed = 0, tries = 0;
+            while (placed < counts[kind] && tries++ < 400) {
+                double a = rng.nextDouble() * Math.PI * 2, r = radius[kind] + rng.nextGaussian() * 1.4;
+                int x = (int) Math.round(GROVE_X + r * Math.cos(a)), z = (int) Math.round(GROVE_Z + r * Math.sin(a));
+                if (land[x][z] && !used[x][z] && clearOf(x, z, 1) && place(TREES[kind], rng.nextInt(4), x, z)) placed++;
+            }
+        }
+        for (int i = 0; i < 40; i++) {
+            int x = (int) Math.round(GROVE_X + rng.nextGaussian() * 9), z = (int) Math.round(GROVE_Z + rng.nextGaussian() * 9);
+            if (land[x][z] && !used[x][z]) { if (i % 3 == 0) place(BUSH, rng.nextInt(4), x, z); else add(GRASS_TUFTS[i % 4], 22, i & 3, x, z); }
+        }
+        under[(int) GROVE_X][(int) GROVE_Z] = U_GRASS[2];
+    }
+
+    /** The crater: ores round its walls, low levels near the rim, the best at the bottom; gem rocks on a ledge to the east. */
+    static void crater() {
+        for (int i = 0; i < ROCKS.length; i++) {
+            double r = CRATER_R * (0.9 - 0.75 * i / (ROCKS.length - 1));
+            int placed = 0, tries = 0;
+            while (placed < 2 && tries++ < 300) {
+                double a = rng.nextDouble() * Math.PI * 2;
+                int x = (int) Math.round(CRATER_X + r * Math.cos(a)), z = (int) Math.round(CRATER_Z + r * Math.sin(a));
+                if (!used[x][z] && clearOf(x, z, 0) && place(ROCKS[i], rng.nextInt(4), x, z)) placed++;
+            }
+        }
+        // the gem ledge: a level shelf on the east rim
+        int gx = (int) CRATER_X + 19, gz = (int) CRATER_Z;
+        for (int x = gx - 3; x <= gx + 3; x++) for (int z = gz - 4; z <= gz + 4; z++) if (land[x][z]) { height[x][z] = H + 10; under[x][z] = U_DIRT; }
+        for (int[] p : new int[][]{{gx - 1, gz - 2}, {gx + 1, gz - 1}, {gx - 1, gz + 1}, {gx + 1, gz + 2}}) place(GEM_ROCK, rng.nextInt(4), p[0], p[1]);
+        place(LANTERN_POST, 0, gx - 3, gz - 4);
+        // nothing else grows in the crater or on the ledge
+        for (int x = (int) (CRATER_X - CRATER_R - 4); x <= gx + 4; x++) for (int z = (int) (CRATER_Z - CRATER_R - 4); z <= CRATER_Z + CRATER_R + 4; z++)
+            if (Math.hypot(x - CRATER_X, z - CRATER_Z) < CRATER_R + 3 || Math.abs(x - gx) <= 3 && Math.abs(z - gz) <= 4) used[x][z] = true;
+    }
+
+    /** The crevice in the hill's south face: the future raid dungeon entrance. */
+    static void crevice() {
+        place(CREVICE, 0, 190, 256);
+        for (int[] l : new int[][]{{186, 253}, {197, 253}}) place(LANTERN_POST, 0, l[0], l[1]);
+    }
+
+    /**
+     * The harbour: a jetty built the way Port Sarim's are. The deck is a bridge (level-1 tiles flagged
+     * as a bridge over the sea, plank decking 9541 on each, rails 9539 along the sides), standing on
+     * piles (816, with the big 1870 piles every third tile) in the water below. It carries the south
+     * road (x 190-193) straight out from the cove's shore and ends in a T-head with the home
+     * gangplank on its seaward edge, where your boat is brought alongside (Sailing).
+     */
+    static final int DOCK_X0 = 190, DOCK_X1 = 193, HEAD_X0 = 185, HEAD_X1 = 198, HEAD_DEPTH = 5, DOCK_LENGTH = 24;
+    static final int PLANKS = 9541, RAIL = 9539, PILE_SMALL = 816, PILE_BIG = 1870, GANGPLANK = 64601, GANGPLANK_RAMP = 59828;
+    static final int DECK_OVERLAY = 42;
+    /** Level-1 bridge tiles: 0 none, 1 deck, 2 deck that can't be walked on (the gangplank's tile). */
+    static int[][] bridge = new int[G][G];
+    static Integer[][] bridgeHeight = new Integer[G][G];
+    /** Level-1 heights (relative to level 0) for tiles that aren't bridges but border one. */
+    static Integer[][] l1Height = new Integer[G][G];
+    /** The home gangplank's tile (world coords printed for the Sailing content). */
+    static int gangX, gangZ;
+
+    static void harbour() {
+        // the shore: the last land tile coming down the road
+        int shore = 140;
+        while (shore > 0 && land[191][shore - 1] && land[192][shore - 1]) shore--;
+        int root = shore - 1;                      // first deck tile, over the water's edge
+        int end = root - DOCK_LENGTH + 1;          // last tile of the stem
+        int headZ1 = end - 1, headZ0 = end - HEAD_DEPTH;
+        // the deck stands at Port Sarim's height over the water (a level-1 tile's default, 30 up);
+        // the headland's tip is at the same height
+        int water = HARBOUR_WATER;
+        int landH = height[191][shore];
+        System.out.println("harbour: shore z " + shore + " land h " + landH + ", deck " + root + ".." + headZ0);
+
+        boolean[][] deck = new boolean[G][G];
+        for (int z = end; z <= root; z++) for (int x = DOCK_X0; x <= DOCK_X1; x++) deck[x][z] = true;
+        for (int z = headZ0; z <= headZ1; z++) for (int x = HEAD_X0; x <= HEAD_X1; x++) deck[x][z] = true;
+
+        // the sea round the dock lies level (a tile's corners take its neighbours' heights, so uneven
+        // water would warp the deck), easing back to the open sea's depth further out
+        for (int x = HEAD_X0 - 8; x <= HEAD_X1 + 8; x++) for (int z = headZ0 - 9; z <= root + 2; z++) {
+            if (land[x][z]) continue;
+            int dist = G;
+            for (int ox = HEAD_X0; ox <= HEAD_X1; ox++) for (int oz = headZ0 - 1; oz <= root; oz++)
+                if (deck[ox][oz] || ox == 191 && oz == headZ0 - 1) dist = Math.min(dist, Math.max(Math.abs(ox - x), Math.abs(oz - z)));
+            if (dist <= 2) height[x][z] = water;
+            else if (dist <= 7) height[x][z] = (int) Math.round(water + (height[x][z] - water) * (dist - 2) / 5.0);
+        }
+        // where the deck meets the headland: the land's level-1 corners are set to the deck's height,
+        // so the first planks lie flat instead of rising to them
+        for (int x = DOCK_X0 - 1; x <= DOCK_X1 + 1; x++) for (int z = root + 1; z <= root + 2; z++)
+            if (land[x][z]) l1Height[x][z] = DECK_H - height[x][z];
+
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) {
+            if (!deck[x][z]) continue;
+            // the sea below: shallow water, level, not walkable (you walk on the bridge above)
+            land[x][z] = false; used[x][z] = true; blocked[x][z] = true;
+            over[x][z] = O_WATER_SHALLOW; shape[x][z] = 0; shapeRot[x][z] = 0;
+            height[x][z] = water;
+            bridge[x][z] = 1;
+            bridgeHeight[x][z] = null;
+            // decking, laid across the walk (Port Sarim's run east-west with r3; ours run north-south)
+            locs.add(new int[]{PLANKS, 22, 0, x, z, 1});
+            // rails on every outer edge, except where the deck meets the shore
+            for (int r = 0; r < 4; r++) {
+                int nx = x + DIR[r][0], nz = z + DIR[r][1];
+                boolean open = deck[nx][nz] || (nz > root && x >= DOCK_X0 && x <= DOCK_X1);
+                if (!open) locs.add(new int[]{RAIL, 0, r, x, z, 1});
+            }
+            // piles: under the edges, the big ones every third tile
+            boolean edge = !deck[x - 1][z] || !deck[x + 1][z] || !deck[x][z - 1] || !deck[x][z + 1];
+            int along = z >= end ? root - z : x - HEAD_X0;
+            if (edge && along % 3 == 2) {
+                int r = !deck[x - 1][z] ? 1 : !deck[x + 1][z] ? 3 : !deck[x][z - 1] ? 0 : 2;
+                locs.add(new int[]{PILE_BIG, 10, r, x, z, 0});
+            } else if (edge || along % 3 == 2) {
+                locs.add(new int[]{PILE_SMALL, 10, 0, x, z, 0});
+            }
+        }
+
+        // the gangplank: off the middle of the T-head's seaward edge, on a deck tile you can't
+        // stand on, as at Port Sarim
+        gangX = 191; gangZ = headZ0 - 1;
+        int gx = gangX, gz = gangZ;
+        land[gx][gz] = false; used[gx][gz] = true; blocked[gx][gz] = true;
+        over[gx][gz] = O_WATER_SHALLOW; shape[gx][gz] = 0; height[gx][gz] = water;
+        bridge[gx][gz] = 2;
+        bridgeHeight[gx][gz] = null;
+        locs.add(new int[]{GANGPLANK, 22, 0, gx, gz, 1});
+        // Port Sarim's gangplank ramp, which the gangplank loc itself (a small marker) leaves to it
+        locs.add(new int[]{GANGPLANK_RAMP, 10, 0, gx, gz, 1});
+        // the rail on the head's edge opens for the gangplank
+        locs.removeIf(l -> l[0] == RAIL && l[3] == gx && l[4] == gz + 1 && l[2] == 3);
+        System.out.println("harbour: home gangplank at world " + (SQ0X * 64 + gx) + "," + (SQ0Z * 64 + gz));
+    }
+
+    // ================================================================== dressing
+
+    static void dressing() {
+        // the ring: lanterns just outside it, trees beyond them, between the lanterns
+        for (int i = 0; i < 28; i++) {
+            double a = i * Math.PI * 2 / 28;
+            int lx = (int) Math.round(CX + (RING_R + 3.5) * Math.cos(a)), lz = (int) Math.round(CZ + (RING_R + 3.5) * Math.sin(a));
+            if (!used[lx][lz]) place(LANTERN_POST, 0, lx, lz);
+            double b = a + Math.PI / 28;
+            int tx = (int) Math.round(CX + (RING_R + 6) * Math.cos(b)), tz = (int) Math.round(CZ + (RING_R + 6) * Math.sin(b));
+            if (clearOf(tx, tz, 1)) place(TREES[i % 3 == 0 ? 1 : 0], rng.nextInt(4), tx, tz);
+        }
+        // the avenue: lanterns either side
+        for (int x = 142; x <= 242; x += 8) for (int z : new int[]{201, 208}) if (!used[x][z] && !floor[x][z]) place(LANTERN_POST, 0, x, z);
+        // the spines: lanterns either side
+        for (int z = 116; z <= 250; z += 7) for (int x : new int[]{188, 195}) if (!used[x][z] && !floor[x][z] && land[x][z]) place(LANTERN_POST, 0, x, z);
+        // gardens inside the ring, wild ground outside, palms on the beach
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) {
+            if (!land[x][z] || used[x][z] || solid[x][z] || floor[x][z] || blocked[x][z]) continue;
+            double d = coast(x + 0.5, z + 0.5), core = distCentre(x, z), r = rng.nextDouble();
+            if (under[x][z] == U_SAND) { if (d > 0.95 && r < 0.012 && clearOf(x, z, 1)) place(PALM, rng.nextInt(4), x, z); continue; }
+            if (!clearOf(x, z, 1)) { if (r < 0.06) add(GRASS_TUFTS[rng.nextInt(4)], 22, rng.nextInt(4), x, z); continue; }
+            if (core < RING_R - 3) {
+                double g = fbm(x / 6.0 + 11, z / 6.0);                 // flower drifts, not speckle
+                if (g > 0.35 && r < 0.5) place(FLOWERBEDS[(x + z) % 3], 0, x, z);
+                else if (r < 0.006) place(TREES[1], rng.nextInt(4), x, z);
+                else if (r < 0.014) place(BUSH, rng.nextInt(4), x, z);
+                else if (r < 0.09) add(GRASS_TUFTS[rng.nextInt(4)], 22, rng.nextInt(4), x, z);
+            } else {
+                double woods = fbm(x / 16.0 - 5, z / 16.0 + 9);           // copses where the noise is high
+                double treeP = woods > 0.25 ? 0.05 : 0.006;
+                if (r < treeP) place(TREES[woods > 0.45 ? 1 : 0], rng.nextInt(4), x, z);
+                else if (r < treeP + 0.012) place(BUSH, rng.nextInt(4), x, z);
+                else if (r < treeP + 0.016) place(FLOWERBEDS[rng.nextInt(3)], 0, x, z);
+                else if (r < treeP + 0.14) add(GRASS_TUFTS[rng.nextInt(4)], 22, rng.nextInt(4), x, z);
+            }
+        }
+    }
+
+    // ================================================================== output
+
+    static void write() throws Exception {
+        for (int sx = 0; sx < WRITE_X; sx++) for (int sz = 0; sz < SQUARES; sz++) {
+            int region = ((SQ0X + sx) << 8) | (SQ0Z + sz);
+            MapDefinition map = new MapDefinition();
+            map.setRegionX(SQ0X + sx); map.setRegionY(SQ0Z + sz);
+            LocationsDefinition ld = new LocationsDefinition();
+            ld.setRegionX(SQ0X + sx); ld.setRegionY(SQ0Z + sz);
+            RegionModel m = new RegionModel(region, map, ld);
+            m.mapFmt = template.mapFmt; m.mapCompression = template.mapCompression; m.locCompression = template.locCompression;
+            m.terrainTrailer = template.terrainTrailer; m.locKeys = null;
+            for (int lvl = 0; lvl < 4; lvl++) for (int x = 0; x < 64; x++) for (int y = 0; y < 64; y++) {
+                MapDefinition.Tile t = m.getTile(lvl, x, y);
+                int gx = sx * 64 + x, gz = sz * 64 + y;
+                if (lvl == 0) {
+                    t.height = height[gx][gz];
+                    t.underlayId = (short) under[gx][gz];
+                    t.overlayId = (short) over[gx][gz];
+                    t.overlayPath = (byte) (over[gx][gz] == 0 ? 0 : shape[gx][gz]);
+                    t.overlayRotation = (byte) (over[gx][gz] == 0 ? 0 : shapeRot[gx][gz]);
+                    t.settings = (byte) (blocked[gx][gz] ? 1 : 0);
+                } else if (lvl == 1 && bridge[gx][gz] != 0) {
+                    t.height = bridgeHeight[gx][gz]; t.underlayId = 0; t.overlayId = (short) DECK_OVERLAY; t.overlayPath = 0; t.overlayRotation = 0;
+                    t.settings = (byte) (bridge[gx][gz] == 2 ? 3 : 2);
+                } else {
+                    t.height = lvl == 1 ? l1Height[gx][gz] : null; t.underlayId = 0; t.overlayId = 0; t.overlayPath = 0; t.overlayRotation = 0; t.settings = 0;
+                }
+            }
+            int count = 0;
+            for (int[] l : locs) {
+                int lx = l[3] - sx * 64, lz = l[4] - sz * 64;
+                if (lx < 0 || lz < 0 || lx >= 64 || lz >= 64) continue;
+                m.getLocations().getLocations().add(new Location(l[0], l[1], l[2], new Position(lx, lz, l.length > 5 ? l[5] : 0)));
+                count++;
+            }
+            m.markDirty();
+            svc.saveRegion(m);
+            if (count > 0) System.out.println("square " + (SQ0X + sx) + "_" + (SQ0Z + sz) + " (region " + region + "): " + count + " locs");
+        }
+        System.out.println("city: portal at world " + (SQ0X * 64 + 191) + "," + (SQ0Z * 64 + 212));
+    }
+}

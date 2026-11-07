@@ -1,0 +1,42 @@
+id = "Vane Drops"
+npcs = ["npc.custom_boss_dezion_savaage"]
+
+[[guaranteed]]
+obj = "obj.dragon_bones"
+count = 3
+
+[main]
+total = 100
+
+[[main.entries]]
+weight = 45
+obj = "obj.coins"
+count_min = 40000
+count_max = 150000
+
+[[main.entries]]
+weight = 20
+obj = "obj.rune_platebody"
+count = 2
+
+[[main.entries]]
+weight = 20
+obj = "obj.dragon_bones"
+count_min = 10
+count_max = 20
+
+[[main.entries]]
+weight = 15
+nothing = true
+
+[[tertiary]]
+numerator = 1
+denominator = 120
+obj = "obj.barrows_dharok_weapon"
+count = 1
+
+[[tertiary]]
+numerator = 1
+denominator = 300
+obj = "obj.dragon_claws"
+count = 1

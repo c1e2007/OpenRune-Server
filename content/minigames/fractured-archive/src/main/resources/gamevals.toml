@@ -1,0 +1,7 @@
+[gamevals.varobj]
+obligator_charges = 64420
+zoryas_tome_charges = 64421
+archivists_folio_charges = 64422
+
+[gamevals.queue]
+archivists_folio_teleport = 64420

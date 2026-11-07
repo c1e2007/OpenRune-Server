@@ -1,0 +1,78 @@
+package org.rsmod.content.raids.toa
+
+import jakarta.inject.Inject
+import org.rsmod.api.player.protect.ProtectedAccess
+import org.rsmod.api.script.onOpLoc1
+import org.rsmod.api.script.onOpLoc2
+import org.rsmod.content.raids.toa.akkha.AkkhaArena
+import org.rsmod.plugin.scripts.PluginScript
+import org.rsmod.plugin.scripts.ScriptContext
+
+/**
+ * The Nexus hub: path doors, the Wardens' door and the raid exit. Only the Path of Het is open; it
+ * leads straight to Akkha (the puzzle rooms are not part of this build).
+ */
+class ToaNexus
+@Inject
+constructor(private val raids: ToaRaids, private val arena: AkkhaArena) : PluginScript() {
+    override fun ScriptContext.startup() {
+        for (door in HET_DOORS) {
+            onOpLoc1(door) { enterHet() }
+            onOpLoc2(door) { enterHet() }
+        }
+        for (door in CLOSED_PATH_DOORS) {
+            onOpLoc1(door) { mes("This path has not been opened yet.") }
+            onOpLoc2(door) { mes("This path has not been opened yet.") }
+        }
+        onOpLoc1("loc.toa_nexus_wardens_door") { wardensDoor() }
+        onOpLoc1("loc.toa_door_exit") { leaveRaid() }
+        onOpLoc1("loc.toa_entrance_akkha01") { leaveAkkha() }
+    }
+
+    private suspend fun ProtectedAccess.enterHet() {
+        val raid = raids.raidFor(player) ?: return
+        if (ToaPath.Het in raid.completedPaths) {
+            mes("The Path of Het has been completed.")
+            return
+        }
+        arriveDelay()
+        with(raids) { moveTo(ToaRoom.Akkha, ToaCoords.AKKHA_ARRIVAL) }
+        arena.ensureStarted(player, raid)
+    }
+
+    private suspend fun ProtectedAccess.leaveAkkha() {
+        raids.raidFor(player) ?: return
+        arriveDelay()
+        with(raids) { moveTo(ToaRoom.Nexus, ToaCoords.NEXUS_FROM_HET) }
+    }
+
+    private suspend fun ProtectedAccess.wardensDoor() {
+        val raid = raids.raidFor(player) ?: return
+        if (ToaPath.Het !in raid.completedPaths) {
+            mes("The way to the Wardens is sealed. Complete a path first.")
+            return
+        }
+        mes("The Wardens are not available yet. Leave through the exit to finish your raid.")
+    }
+
+    private suspend fun ProtectedAccess.leaveRaid() {
+        if (raids.sessionFor(player) == null) return
+        val leave =
+            choice2("Leave the raid.", true, "Stay.", false, title = "Leave the Tombs of Amascut?")
+        if (leave) with(raids) { leave() }
+    }
+
+    private companion object {
+        val HET_DOORS = listOf("loc.toa_nexus_het_door", "loc.toa_nexus_het_door_unselected")
+
+        val CLOSED_PATH_DOORS =
+            listOf(
+                "loc.toa_nexus_apmeken_door",
+                "loc.toa_nexus_apmeken_door_unselected",
+                "loc.toa_nexus_crondis_door",
+                "loc.toa_nexus_crondis_door_unselected",
+                "loc.toa_nexus_scabaras_door",
+                "loc.toa_nexus_scabaras_door_unselected",
+            )
+    }
+}

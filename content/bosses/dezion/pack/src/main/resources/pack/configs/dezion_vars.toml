@@ -1,0 +1,8 @@
+# Dezion's npc variables (ids in content/bosses/dezion/src/main/resources/gamevals.toml).
+# dezion_style: 0 = ranged bolts, 1 = magic hellfire bolts. dezion_bolts: bolts fired in the current style.
+
+[[varn]]
+id = "varn.dezion_style"
+
+[[varn]]
+id = "varn.dezion_bolts"

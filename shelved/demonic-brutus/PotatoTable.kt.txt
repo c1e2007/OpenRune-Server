@@ -1,0 +1,23 @@
+package org.rsmod.content.areas.homecity
+
+import jakarta.inject.Inject
+import org.rsmod.api.repo.obj.ObjRepository
+import org.rsmod.api.script.onGameStartup
+import org.rsmod.map.CoordGrid
+import org.rsmod.plugin.scripts.PluginScript
+import org.rsmod.plugin.scripts.ScriptContext
+
+/**
+ * The abyssal potato on the red table at the top of the plaza. It is a real ground item, so it
+ * sits on the table top in the client, and it never goes anywhere: taking it starts a Demonic
+ * Brutus run instead of picking it up (content/bosses/brutus BrutusInstance).
+ */
+class PotatoTable @Inject constructor(private val objRepo: ObjRepository) : PluginScript() {
+    override fun ScriptContext.startup() {
+        onGameStartup { objRepo.add("obj.demonic_potato", TABLE, Int.MAX_VALUE) }
+    }
+
+    private companion object {
+        val TABLE = CoordGrid(1983, 3483, 0)
+    }
+}

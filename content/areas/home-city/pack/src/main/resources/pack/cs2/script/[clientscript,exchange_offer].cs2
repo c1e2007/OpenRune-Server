@@ -1,0 +1,27 @@
+// The item being bought or sold, and the numbers under it.
+[clientscript,exchange_offer](obj $obj, string $name, string $price, string $quantity, string $total, string $coins, string $status)
+cc_deleteall(exchange:itembox);
+cc_create(exchange:itembox, ^iftype_rectangle, 0);
+cc_setposition(0, 0, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(0, 0, ^setsize_minus, ^setsize_minus);
+cc_setcolour(0x2b2318);
+cc_setfill(true);
+cc_create(exchange:itembox, ^iftype_rectangle, 1);
+cc_setposition(0, 0, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(0, 0, ^setsize_minus, ^setsize_minus);
+cc_setcolour(0x5a4a2f);
+cc_setfill(false);
+if ($obj ! null) {
+    cc_create(exchange:itembox, ^iftype_graphic, 2);
+    cc_setposition(5, 5, ^setpos_abs_left, ^setpos_abs_top);
+    cc_setsize(36, 32, ^setsize_abs, ^setsize_abs);
+    cc_setgraphicshadow(0x333333);
+    cc_setoutline(1);
+    cc_setobject_nonum($obj, 1);
+}
+if_settext($name, exchange:iname);
+if_settext($price, exchange:iprice);
+if_settext($quantity, exchange:qtylabel);
+if_settext($total, exchange:total);
+if_settext($coins, exchange:coins);
+if_settext($status, exchange:status);

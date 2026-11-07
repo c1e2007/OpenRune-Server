@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenRune Control</title>
+<link rel="icon" href="sigil.svg">
+<link rel="stylesheet" href="openrune-ui.css">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="files.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="sigil.svg" alt="" width="26" height="26">
+    <b>OPENRUNE</b><span>Control</span>
+  </div>
+  <nav class="views" aria-label="Views">
+    <button class="view is-on" data-view="operate">Operate</button>
+    <button class="view" data-view="files">Files</button>
+  </nav>
+  <div class="where" id="where"></div>
+  <button class="job-chip" id="jobChip" hidden><i class="or-dot"></i><span id="jobChipText"></span></button>
+  <div class="services" id="services"></div>
+  <div class="ram" title="Memory free on this machine">
+    <span class="or-eyebrow">RAM</span>
+    <div class="ram-bar"><i id="ramFill"></i></div>
+    <span class="ram-text" id="ramText"></span>
+  </div>
+  <button class="or-btn is-ghost cmd" id="openCmd"><span>Search actions</span><kbd>Ctrl K</kbd></button>
+</header>
+
+<div class="app" id="viewOperate">
+  <aside class="side">
+    <section class="server" id="serverCard">
+      <div class="server-head">
+        <div class="orb" id="orb"><i></i></div>
+        <div>
+          <div class="or-eyebrow">Game server</div>
+          <div class="server-state" id="serverState">Offline</div>
+          <div class="server-sub" id="serverSub">Port 43594</div>
+        </div>
+      </div>
+      <div class="server-btns" id="serverBtns"></div>
+    </section>
+    <div id="groups"></div>
+  </aside>
+
+  <main class="main">
+    <section class="job" id="job">
+      <div class="job-head">
+        <div class="job-title">
+          <div class="or-eyebrow" id="jobEyebrow">Ready</div>
+          <h1 id="jobTitle">Nothing running</h1>
+        </div>
+        <div class="job-clock" id="jobClock"></div>
+        <button class="or-btn is-danger" id="cancel" hidden>Cancel</button>
+      </div>
+      <div class="rail" id="rail"></div>
+    </section>
+
+    <div class="fail" id="fail" hidden>
+      <div class="fail-text"><b>Build stopped</b><span id="failText"></span></div>
+      <button class="or-btn" id="copyError">Copy errors</button>
+    </div>
+
+    <section class="console">
+      <div class="console-bar">
+        <div class="tabs" role="tablist">
+          <button role="tab" class="tab is-on" data-stream="build">Build</button>
+          <button role="tab" class="tab" data-stream="server">Server</button>
+        </div>
+        <div class="console-tools">
+          <label class="find"><input id="find" placeholder="Filter" spellcheck="false"></label>
+          <button class="or-btn is-ghost" id="errorsOnly">Errors <span class="count" id="errCount">0</span></button>
+          <button class="or-btn is-ghost" id="copy">Copy</button>
+          <button class="or-btn is-ghost" id="clear">Clear</button>
+        </div>
+      </div>
+      <div class="log" id="log" tabindex="0"></div>
+      <button class="or-btn jump" id="jump" hidden>Jump to latest</button>
+    </section>
+  </main>
+</div>
+
+<div class="files" id="viewFiles" hidden>
+  <aside class="tree-pane">
+    <div class="tree-tabs">
+      <button class="tab is-on" data-pane="tree">Explorer</button>
+      <button class="tab" data-pane="search">Search</button>
+      <span class="tree-actions" id="treeActions">
+        <button class="icon-btn" id="newFile" title="New file">+F</button>
+        <button class="icon-btn" id="newDir" title="New folder">+D</button>
+        <button class="icon-btn" id="refreshTree" title="Refresh">&#8635;</button>
+      </span>
+    </div>
+    <div class="tree" id="tree" role="tree"></div>
+    <div class="search" id="search" hidden>
+      <input id="grepInput" placeholder="Search all files" spellcheck="false" autocomplete="off">
+      <div class="search-opts">
+        <label><input type="checkbox" id="grepCase"> Match case</label>
+        <label><input type="checkbox" id="grepRegex"> Regex</label>
+        <span id="grepCount"></span>
+      </div>
+      <div class="grep" id="grepList"></div>
+    </div>
+  </aside>
+  <section class="work">
+    <div class="ed-tabs" id="edTabs" role="tablist"></div>
+    <div class="ed-banner" id="edBanner" hidden>
+      <span>This file changed on disk.</span>
+      <button class="or-btn" id="bannerReload">Reload it</button>
+      <button class="or-btn is-ghost" id="bannerKeep">Keep mine</button>
+    </div>
+    <div class="ed-host" id="edHost">
+      <div class="ed-empty" id="edEmpty">
+        <img src="sigil.svg" alt="" width="44" height="44">
+        <div class="ed-keys">
+          <div><kbd>Ctrl P</kbd> Open a file by name</div>
+          <div><kbd>Ctrl Shift F</kbd> Search all files</div>
+          <div><kbd>Ctrl S</kbd> Save</div>
+          <div><kbd>Ctrl F</kbd> Find and replace</div>
+          <div><kbd>Ctrl G</kbd> Go to line</div>
+        </div>
+      </div>
+    </div>
+    <footer class="ed-status" id="edStatus"></footer>
+  </section>
+</div>
+
+<div class="menu" id="menu" hidden></div>
+
+<dialog class="confirm" id="confirm">
+  <div class="or-eyebrow">Confirm</div>
+  <h2 id="confirmTitle"></h2>
+  <ul id="confirmList"></ul>
+  <div class="confirm-btns">
+    <button class="or-btn is-ghost" id="confirmNo">Not now</button>
+    <button class="or-btn is-primary" id="confirmYes">Run it</button>
+  </div>
+</dialog>
+
+<dialog class="confirm ask" id="askBox">
+  <div class="or-eyebrow" id="askLabel"></div>
+  <input id="askInput" spellcheck="false" autocomplete="off">
+  <div class="confirm-btns">
+    <button class="or-btn is-ghost" id="askNo">Cancel</button>
+    <button class="or-btn is-primary" id="askYes">OK</button>
+  </div>
+</dialog>
+
+<dialog class="palette" id="palette">
+  <input id="paletteInput" placeholder="Type an action or tool" spellcheck="false" autocomplete="off">
+  <div id="paletteList"></div>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+<script src="panel.js"></script>
+<script src="editor.js"></script>
+<script src="files.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Effects made for the custom bosses.
+# The Cloud Titan's tell: the game's debris shadow in white.
+[[graphics]]
+id = "spotanim.titan_shadow"
+modelId = "models.custom_fx_titan_shadow"
+animationId = "seq.gg_debris_shadow_90"
+ambient = 40

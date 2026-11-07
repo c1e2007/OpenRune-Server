@@ -1,0 +1,59 @@
+# Made in the NPC editor. Its look is baked into pack/models/custom_npc_dezion_savaage.dat;
+# reopen it in the editor to change the look. Everything below can be edited here.
+# See ashen_warden.toml for every field.
+name = "Vane"
+examine = "Your worst nightmare"
+looks_like = "npc.jungle_savage"
+custom_model = true
+scale = 114
+size = 1
+combat_level = 1436
+
+# Dezion fights two-handed: Dharok's greataxe in his left hand, a crossbow in his right.
+# His fight (bolt rotation, soulfire bolt, bone rain, blood rite) lives in its own module,
+# content/bosses/dezion, so this file has no [[attacks]]. Look, stats, anims and drops are here.
+
+[stats]
+hitpoints = 3522
+attack = 500
+strength = 450
+defence = 330
+magic = 300
+ranged = 450
+attack_rate = 4
+respawn_ticks = 100
+aggressive = true
+aggro_range = 8
+attack_range = 10
+
+# Heavy armour: crush hurts him most, arrows and bolts glance off.
+[bonuses]
+stab = 150
+slash = 180
+crush = 90
+magic = 60
+ranged = 220
+attack_melee = 220
+attack_ranged = 200
+
+# Dual-wield stance and stride (the Ascension crossbows' set: both arms raised, weapons out).
+[anims]
+stand = "seq.tfa_human_ascension_crossbow_ready"
+walk = "seq.tfa_human_ascension_crossbow_walk_f"
+run = "seq.tfa_human_ascension_crossbow_run"
+defend = "seq.human_unarmedblock"
+death = "seq.human_death"
+
+[drops]
+always = [{ item = "obj.dragon_bones", count = 3 }]
+total = 100
+main = [
+  { item = "obj.coins", count = [40000, 150000], weight = 45 },
+  { item = "obj.rune_platebody", count = 2, weight = 20 },
+  { item = "obj.dragon_bones", count = [10, 20], weight = 20 },
+  { nothing = true, weight = 15 },
+]
+rare = [
+  { item = "obj.barrows_dharok_weapon", count = 1, one_in = 120 },
+  { item = "obj.dragon_claws", count = 1, one_in = 300 },
+]

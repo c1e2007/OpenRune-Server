@@ -1,0 +1,15 @@
+// The selected swap's gear, 4 x 3; click a piece to take it out. comsub / 2 = position.
+[clientscript,ahk_gear](obj $o0, obj $o1, obj $o2, obj $o3, obj $o4, obj $o5, obj $o6, obj $o7, obj $o8, obj $o9, obj $o10, obj $o11)
+cc_deleteall(ahk:geargrid);
+~ahk_gear_slot(0, $o0);
+~ahk_gear_slot(1, $o1);
+~ahk_gear_slot(2, $o2);
+~ahk_gear_slot(3, $o3);
+~ahk_gear_slot(4, $o4);
+~ahk_gear_slot(5, $o5);
+~ahk_gear_slot(6, $o6);
+~ahk_gear_slot(7, $o7);
+~ahk_gear_slot(8, $o8);
+~ahk_gear_slot(9, $o9);
+~ahk_gear_slot(10, $o10);
+~ahk_gear_slot(11, $o11);

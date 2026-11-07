@@ -1,0 +1,140 @@
+# The Boss Portal: every boss on the server down the left in groups, the one you pick shown on the
+# right (combat level, where it lives, what it is, its notable drops) with a Teleport button.
+# Drawn by the boss_portal_* clientscripts; filled and driven by content/areas/home-city BossPortal.
+# Layers are drawn in the order they're declared, so the frames come before what sits on them.
+
+[[interface]]
+name = "interface.boss_portal"
+width = 512
+height = 334
+on_load = ["clientscript.boss_portal_init", "component.boss_portal:border", "component.boss_portal:listbg", "component.boss_portal:panelbg", "component.boss_portal:teleport"]
+
+[[component]]
+name = "border"
+type = "layer"
+width = 512
+height = 334
+no_click_through = true
+
+[[component]]
+name = "listbg"
+type = "layer"
+x = 10
+y = 36
+width = 214
+height = 288
+
+[[component]]
+name = "panelbg"
+type = "layer"
+x = 232
+y = 36
+width = 270
+height = 288
+
+[[component]]
+name = "list"
+type = "layer"
+x = 12
+y = 38
+width = 192
+height = 284
+
+[[component]]
+name = "scrollbar"
+type = "layer"
+x = 206
+y = 38
+width = 16
+height = 284
+
+[[component]]
+name = "panel"
+type = "layer"
+x = 232
+y = 36
+width = 270
+height = 288
+
+[[component]]
+name = "dname"
+type = "text"
+parent = "panel"
+x = 14
+y = 10
+width = 242
+height = 22
+text = "Boss Portal"
+font = "bold"
+v_align = "center"
+color = "#FF981F"
+
+[[component]]
+name = "dmeta"
+type = "text"
+parent = "panel"
+x = 14
+y = 34
+width = 242
+height = 16
+text = ""
+font = "regular"
+v_align = "center"
+color = "#FFFFFF"
+
+[[component]]
+name = "darea"
+type = "text"
+parent = "panel"
+x = 14
+y = 52
+width = 242
+height = 16
+text = ""
+font = "regular"
+v_align = "center"
+color = "#9F8B6B"
+
+[[component]]
+name = "ddesc"
+type = "text"
+parent = "panel"
+x = 14
+y = 78
+width = 242
+height = 80
+text = "Pick a boss from the list to see where it lives and what it drops."
+font = "regular"
+color = "#C8B48C"
+
+[[component]]
+name = "dropslabel"
+type = "text"
+parent = "panel"
+x = 14
+y = 164
+width = 242
+height = 16
+text = "Notable drops"
+font = "bold"
+v_align = "center"
+color = "#FF981F"
+
+[[component]]
+name = "drops"
+type = "layer"
+parent = "panel"
+x = 14
+y = 184
+width = 242
+height = 40
+
+[[component]]
+name = "teleport"
+type = "layer"
+parent = "panel"
+x = 70
+y = 240
+width = 130
+height = 32
+options = ["Teleport"]

@@ -1,0 +1,15 @@
+// A group heading in the list ("God Wars Dungeon", "Wilderness", ...) with a rule under it.
+[clientscript,boss_portal_header](component $list, int $id, int $y, string $text)
+cc_create($list, ^iftype_text, $id);
+cc_setposition(4, $y, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(8, 18, ^setsize_minus, ^setsize_abs);
+cc_settextfont(b12_full);
+cc_settextalign(^settextalign_left, ^settextalign_centre, 0);
+cc_settextshadow(true);
+cc_setcolour(0xff981f);
+cc_settext($text);
+cc_create($list, ^iftype_rectangle, calc($id + 1));
+cc_setposition(4, calc($y + 18), ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(8, 1, ^setsize_minus, ^setsize_abs);
+cc_setcolour(0x5a4a2f);
+cc_setfill(true);

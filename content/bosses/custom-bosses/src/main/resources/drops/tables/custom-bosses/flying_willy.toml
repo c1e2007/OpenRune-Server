@@ -1,0 +1,7 @@
+id = "The Flying Willy Drops"
+npcs = ["npc.custom_boss_flying_willy"]
+
+[[guaranteed]]
+obj = "obj.coins"
+count_min = 50000
+count_max = 150000

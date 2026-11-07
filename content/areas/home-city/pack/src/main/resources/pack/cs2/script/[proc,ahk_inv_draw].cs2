@@ -1,0 +1,30 @@
+// Your inventory as a 4 x 7 grid; click an item to put it in the selected swap or take it out, or set it
+// as the swap item. comsub / 2 = inventory slot.
+[proc,ahk_inv_draw](component $grid)
+cc_deleteall($grid);
+def_int $slot = 0;
+def_int $x = 0;
+def_int $y = 0;
+def_obj $obj = null;
+while ($slot < 28) {
+    $x = calc($slot % 4 * 40);
+    $y = calc($slot / 4 * 36);
+    cc_create($grid, ^iftype_rectangle, calc($slot * 2));
+    cc_setposition($x, $y, ^setpos_abs_left, ^setpos_abs_top);
+    cc_setsize(38, 34, ^setsize_abs, ^setsize_abs);
+    cc_setcolour(~boss_portal_rowcolour($slot));
+    cc_setfill(true);
+    $obj = inv_getobj(inv, $slot);
+    if ($obj ! null) {
+        cc_create($grid, ^iftype_graphic, calc($slot * 2 + 1));
+        cc_setposition(calc($x + 1), calc($y + 1), ^setpos_abs_left, ^setpos_abs_top);
+        cc_setsize(36, 32, ^setsize_abs, ^setsize_abs);
+        cc_setgraphicshadow(0x333333);
+        cc_setoutline(1);
+        cc_setobject($obj, inv_getnum(inv, $slot));
+        cc_setop(1, "Add/remove");
+        cc_setop(2, "Set as swap item");
+        cc_setopbase("<col=ff9040><oc_name($obj)></col>");
+    }
+    $slot = calc($slot + 1);
+}

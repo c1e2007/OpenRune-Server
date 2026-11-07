@@ -1,0 +1,61 @@
+# Animations saved from the boss preview (npc editor). Packed by every cache build.
+
+[[animation]]
+# converted from human_stamp → giant frames 1-7 in the boss preview
+id = "seq.titan_stomp"
+frameIDs = [1317273601, 1317273602, 1317273603, 1317273604, 1317273605, 1317273606, 1317273607]
+frameDelays = [4, 4, 15, 1, 10, 4, 4]
+frameStep = -1
+forcedPriority = 5
+leftHandItem = -1
+rightHandItem = -1
+maxLoops = 99
+precedenceAnimating = -1
+priority = -1
+replyMode = 2
+debugName = ""
+
+[[animation]]
+# converted from horror_preach_zaros → giant frames 13-30 in the boss preview
+id = "seq.titan_lightning_cast"
+frameIDs = [1317339137, 1317339138, 1317339139, 1317339140, 1317339141, 1317339142, 1317339143, 1317339144, 1317339145, 1317339146, 1317339147, 1317339148, 1317339149, 1317339150, 1317339151, 1317339152, 1317339153, 1317339154]
+frameDelays = [4, 4, 7, 7, 7, 7, 7, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7]
+frameStep = -1
+forcedPriority = 5
+leftHandItem = -1
+rightHandItem = -1
+maxLoops = 99
+precedenceAnimating = -1
+priority = -1
+replyMode = 2
+debugName = ""
+
+[[animation]]
+# converted from human_eat (829) frame 7 held, upper body and head swaying in the boss preview
+id = "seq.tempestus_singer_sway"
+frameIDs = [1317404673, 1317404674, 1317404675, 1317404676, 1317404677, 1317404678, 1317404679, 1317404680, 1317404681, 1317404682, 1317404683, 1317404684, 1317404685, 1317404686, 1317404687, 1317404688, 1317404689, 1317404690, 1317404691, 1317404692, 1317404693, 1317404694, 1317404695, 1317404696, 1317404697, 1317404698, 1317404699, 1317404700, 1317404701, 1317404702, 1317404703, 1317404704, 1317404705, 1317404706, 1317404707, 1317404708]
+frameDelays = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+frameStep = -1
+forcedPriority = 5
+leftHandItem = -1
+rightHandItem = -1
+maxLoops = 99
+precedenceAnimating = -1
+priority = -1
+replyMode = 2
+debugName = ""
+
+[[animation]]
+# converted from his own idle: bind stance plus the movement of grim_giant_ready in the boss preview
+id = "seq.titan_glod_ready"
+frameIDs = [1317470209, 1317470210, 1317470211, 1317470212, 1317470213, 1317470214, 1317470215, 1317470216, 1317470217, 1317470218, 1317470219, 1317470220, 1317470221, 1317470222, 1317470223, 1317470224, 1317470225, 1317470226, 1317470227, 1317470228, 1317470229, 1317470230, 1317470231, 1317470232, 1317470233, 1317470234, 1317470235, 1317470236, 1317470237, 1317470238, 1317470239, 1317470240, 1317470241, 1317470242, 1317470243, 1317470244, 1317470245, 1317470246, 1317470247, 1317470248, 1317470249, 1317470250, 1317470251, 1317470252, 1317470253, 1317470254, 1317470255, 1317470256, 1317470257, 1317470258, 1317470259, 1317470260, 1317470261, 1317470262, 1317470263, 1317470264, 1317470265, 1317470266, 1317470267, 1317470268, 1317470269, 1317470270, 1317470271, 1317470272]
+frameDelays = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+frameStep = -1
+forcedPriority = 5
+leftHandItem = -1
+rightHandItem = -1
+maxLoops = 99
+precedenceAnimating = -1
+priority = -1
+replyMode = 2
+debugName = ""

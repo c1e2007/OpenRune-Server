@@ -1,0 +1,36 @@
+# Test version of the Cloud Titan, rebuilt on Glod's rig. The original cloud_titan is untouched.
+# Model: Temptus-Project/cloud-titan-glod/gl_build.py bakes pack/models/custom_npc_cloud_titan_glod.dat
+# Spawn him with ::boss cloud_titan_glod
+name = "Cloud Titan (test)"
+examine = "Lord of Tempest Bay. The founders' song says he fell."
+looks_like = "npc.grim_glod"
+custom_model = true
+scale = 100
+size = 4
+combat_level = 420
+
+[stats]
+hitpoints = 1500
+attack = 210
+strength = 210
+defence = 210
+magic = 230
+ranged = 230
+attack_rate = 5
+respawn_ticks = 50
+aggressive = false
+
+# His own idle and slam were authored for this model. Walk, defend and death are Glod's own clips,
+# which fit the skeleton but were not made for his stance: check them in game.
+[anims]
+stand = "seq.titan_glod_ready"
+walk = "seq.grim_giant_walk"
+defend = "seq.grim_giant_defend"
+death = "seq.grim_giant_death"
+
+# Placeholder until the mace slam (seq.titan_mace_slam) is finished and packed.
+[[attacks]]
+name = "mace slam"
+style = "melee"
+max_hit = 42
+anim = "seq.grim_giant_attack"

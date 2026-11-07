@@ -1,0 +1,116 @@
+# The Ashen Warden: an example custom boss. Copy this file, rename it, and change anything.
+# After editing, run "Create bosses.bat" (in content/bosses/custom-bosses) and restart the server.
+# In game: ::boss ashen_warden spawns it next to you, ::bosses lists every custom boss.
+
+name = "Ashen Warden"
+examine = "A demon of ash and cinder, bound to guard the crater."
+
+# --- Look ---------------------------------------------------------------------------------
+# Which existing NPC to start from. The boss copies its model, idle/walk animations and size.
+looks_like = "npc.godwars_zamorak_avatar"
+scale = 125                      # % size (100 = same as looks_like)
+size = 5                         # tiles wide (match the model; bigger scale usually means bigger size)
+# models = [27683, 27681]        # optional: replace the model parts entirely (kitbash)
+# Recolour pairs [from, to] in the client's 16-bit HSL colours (hue*1024 + sat*128 + light).
+# "List model colours.bat <model ids>" prints a model's colours. Here K'ril's red skin becomes
+# charcoal grey (sat 0) and his pale horns glow ember orange.
+recolour = [
+  [1957, 22], [1950, 18], [1953, 19], [1961, 24], [916, 12], [908, 7], [910, 8], [926, 18],
+  [1837, 27], [1833, 24], [1690, 15], [898, 2], [8388, 6078], [8379, 6069],
+]
+combat_level = 480
+
+# --- Stats --------------------------------------------------------------------------------
+[stats]
+hitpoints = 900
+attack = 320
+strength = 340
+defence = 260
+magic = 280
+ranged = 200
+attack_rate = 5                  # ticks between attacks (4 = 2.4s)
+respawn_ticks = 100              # only for spawns placed with `spawn`
+aggressive = true                # attacks players who come near
+
+# Defensive bonuses (negative = weak to it)
+[bonuses]
+stab = 80
+slash = 120
+crush = 40
+magic = 60
+ranged = 150
+
+# --- Animations ---------------------------------------------------------------------------
+[anims]
+defend = "seq.godwars_zamorak_defend"
+death = "seq.godwars_zamorak_death"
+
+# --- Attacks ------------------------------------------------------------------------------
+# style: melee | ranged | magic | typeless. Melee attacks are only used when next to you.
+# weight: how often it is picked (higher = more). cooldown: ticks before it can be picked again.
+
+[[attacks]]
+name = "cinder_claw"
+style = "melee"
+max_hit = 38
+weight = 4
+anim = "seq.godwars_zamorak_attack"
+
+[[attacks]]
+name = "ash_bolt"
+style = "magic"
+min_hit = 8
+max_hit = 32
+weight = 3
+anim = "seq.godwars_zamorak_magic_attack"
+projectile = "spotanim.fireblast_travel"
+travel = "projanim.magic_spell"
+impact = "spotanim.fireblast_impact"
+
+[[attacks]]
+name = "eruption"
+style = "typeless"
+max_hit = 30
+weight = 1
+cooldown = 15
+anim = "seq.godwars_zamorak_magic_attack"
+say = "The crater remembers!"
+# Falling-rock style area attack: marked tiles explode after `windup` ticks. Move off them!
+aoe = { telegraph = "spotanim.vfx_rat_boss_falling_debris_01", count = [4, 7], windup = 3, radius = 6 }
+
+[[attacks]]
+name = "soul_sear"
+style = "magic"
+max_hit = 25
+weight = 1
+cooldown = 20
+anim = "seq.godwars_zamorak_magic_attack"
+projectile = "spotanim.fireblast_travel"
+travel = "projanim.magic_spell"
+drain_prayer_percent = 25        # also: poison = 6, freeze = 5, heal = 20 (heals the boss)
+
+# --- Phases -------------------------------------------------------------------------------
+# The boss starts with every attack. Each phase starts when its HP drops to `at_hp_percent`.
+[[phases]]
+name = "enraged"
+at_hp_percent = 50
+attack_rate = 4
+say = "ENOUGH! Burn with me!"
+heal = 50
+attacks = ["cinder_claw", "ash_bolt", "eruption"]
+
+# --- Drops --------------------------------------------------------------------------------
+[drops]
+always = [{ item = "obj.infernal_ashes", count = 1 }]
+total = 100                      # weights below are out of this
+main = [
+  { item = "obj.coins", count = [5000, 20000], weight = 40 },
+  { item = "obj.rune_platebody", count = 1, weight = 15 },
+  { item = "obj.dragon_bones", count = 3, weight = 25 },
+  { nothing = true, weight = 20 },
+]
+rare = [{ item = "obj.dragon_claws", count = 1, one_in = 400 }]
+
+# --- Where it lives -----------------------------------------------------------------------
+# World tile [x, z, level] for a permanent spawn (leave out to only use ::boss).
+# spawn = [3090, 2737, 0]

@@ -1,0 +1,15 @@
+# The Boss Portal on the home plaza: the runecrafting altars' exit portal, renamed. Using it opens
+# the boss portal interface (content/areas/home-city BossPortal).
+
+[[object]]
+id = "loc.home_boss_portal"
+inherit = "loc.blankrunestone_exit_portal"
+name = "Boss Portal"
+
+# The home harbour's gangplank: Port Sarim's, renamed. Sailing brings any of your boats alongside
+# it (content/skills/sailing SailingScript).
+
+[[object]]
+id = "loc.sailing_gangplank_home"
+inherit = "loc.sailing_gangplank_port_sarim"
+name = "Gangplank"

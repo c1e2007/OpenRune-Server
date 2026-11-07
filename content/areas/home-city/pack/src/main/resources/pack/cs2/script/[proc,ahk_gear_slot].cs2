@@ -1,0 +1,18 @@
+[proc,ahk_gear_slot](int $i, obj $obj)
+def_int $x = calc($i % 4 * 38);
+def_int $y = calc($i / 4 * 36);
+cc_create(ahk:geargrid, ^iftype_rectangle, calc($i * 2));
+cc_setposition($x, $y, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(36, 34, ^setsize_abs, ^setsize_abs);
+cc_setcolour(~boss_portal_rowcolour($i));
+cc_setfill(true);
+if ($obj ! null) {
+    cc_create(ahk:geargrid, ^iftype_graphic, calc($i * 2 + 1));
+    cc_setposition($x, calc($y + 1), ^setpos_abs_left, ^setpos_abs_top);
+    cc_setsize(36, 32, ^setsize_abs, ^setsize_abs);
+    cc_setgraphicshadow(0x333333);
+    cc_setoutline(1);
+    cc_setobject_nonum($obj, 1);
+    cc_setop(1, "Remove");
+    cc_setopbase("<col=ff9040><oc_name($obj)></col>");
+}

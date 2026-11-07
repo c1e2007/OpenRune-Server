@@ -1,0 +1,129 @@
+# The Sanctum raid's architecture. Each loc inherits the behaviour of a game loc of the same kind
+# (wall, door, solid block, floor decal) and swaps in our own models from pack/models.
+
+[[object]]
+id = "loc.sanctum_wall"
+inherit = "loc.deathly_poh_wall"
+objectModels = ["models.sanctum_wall", "models.sanctum_wall_end"]
+
+[[object]]
+id = "loc.sanctum_column"
+inherit = "loc.wallkit_drakan01_walltop01"
+objectModels = ["models.sanctum_column"]
+
+[[object]]
+id = "loc.sanctum_door_l"
+inherit = "loc.deathly_poh_double_doorl"
+objectModels = ["models.sanctum_door"]
+
+[[object]]
+id = "loc.sanctum_door_r"
+inherit = "loc.deathly_poh_double_door"
+objectModels = ["models.sanctum_door"]
+
+[[object]]
+id = "loc.sanctum_floor_a"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_floor_a"]
+
+[[object]]
+id = "loc.sanctum_floor_b"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_floor_b"]
+
+[[object]]
+id = "loc.sanctum_runner"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_runner"]
+
+[[object]]
+id = "loc.sanctum_runner_edge"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_runner_edge"]
+
+[[object]]
+id = "loc.sanctum_medallion"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_medallion"]
+
+# The Sigil of the Sanctum: a 4x4 floor inlay, one loc per tile.
+
+[[object]]
+id = "loc.sanctum_sigil_0_0"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_0_0"]
+
+[[object]]
+id = "loc.sanctum_sigil_0_1"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_0_1"]
+
+[[object]]
+id = "loc.sanctum_sigil_0_2"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_0_2"]
+
+[[object]]
+id = "loc.sanctum_sigil_0_3"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_0_3"]
+
+[[object]]
+id = "loc.sanctum_sigil_1_0"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_1_0"]
+
+[[object]]
+id = "loc.sanctum_sigil_1_1"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_1_1"]
+
+[[object]]
+id = "loc.sanctum_sigil_1_2"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_1_2"]
+
+[[object]]
+id = "loc.sanctum_sigil_1_3"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_1_3"]
+
+[[object]]
+id = "loc.sanctum_sigil_2_0"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_2_0"]
+
+[[object]]
+id = "loc.sanctum_sigil_2_1"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_2_1"]
+
+[[object]]
+id = "loc.sanctum_sigil_2_2"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_2_2"]
+
+[[object]]
+id = "loc.sanctum_sigil_2_3"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_2_3"]
+
+[[object]]
+id = "loc.sanctum_sigil_3_0"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_3_0"]
+
+[[object]]
+id = "loc.sanctum_sigil_3_1"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_3_1"]
+
+[[object]]
+id = "loc.sanctum_sigil_3_2"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_3_2"]
+
+[[object]]
+id = "loc.sanctum_sigil_3_3"
+inherit = "loc.tilekit_drakan_brick01_default01"
+objectModels = ["models.sanctum_sigil_3_3"]

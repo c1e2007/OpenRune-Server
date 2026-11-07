@@ -1,0 +1,17 @@
+// The equipment tab's price checker button becomes the AGS button: the money bag gives way to
+// "AGS" in the game's own bold font and colours.
+[clientscript,ahk_button]
+if_sethide(true, wornitems:com_4);
+if (cc_find(wornitems:pricechecker, 8) = true) {
+    cc_delete;
+}
+cc_create(wornitems:pricechecker, ^iftype_text, 8);
+cc_setposition(0, 0, ^setpos_abs_centre, ^setpos_abs_centre);
+cc_setsize(0, 0, ^setsize_minus, ^setsize_minus);
+cc_settextfont(b12_full);
+cc_settextshadow(true);
+cc_settextalign(^settextalign_centre, ^settextalign_centre, 0);
+cc_setcolour(0xff981f);
+cc_settext("AGS");
+if_setop(1, "Auto gear swaps", wornitems:pricechecker);
+if_setopbase("<col=ff9040>AGS</col>", wornitems:pricechecker);

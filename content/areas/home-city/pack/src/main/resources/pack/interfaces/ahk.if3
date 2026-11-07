@@ -1,0 +1,201 @@
+# AGS (auto gear swap): up to eight saved swaps, each a set of gear and a swap item. Wielding or
+# wearing the swap item from your inventory equips the whole set at once. Your swaps on the left, your inventory in the middle
+# (click an item to put it in the selected swap or take it out, or set it as the swap item), the selected swap on the right.
+# Drawn by the ahk_* clientscripts; driven by content/other/ahk AhkScript. Opened from the AGS
+# button on the equipment tab (the price checker's old place).
+
+[[interface]]
+name = "interface.ahk"
+width = 512
+height = 334
+on_load = ["clientscript.ahk_init", "component.ahk:border", "component.ahk:presetbg", "component.ahk:invbg", "component.ahk:panelbg"]
+
+[[component]]
+name = "border"
+type = "layer"
+width = 512
+height = 334
+no_click_through = true
+
+[[component]]
+name = "presetbg"
+type = "layer"
+x = 10
+y = 36
+width = 150
+height = 288
+
+[[component]]
+name = "invbg"
+type = "layer"
+x = 166
+y = 36
+width = 170
+height = 288
+
+[[component]]
+name = "panelbg"
+type = "layer"
+x = 342
+y = 36
+width = 160
+height = 288
+
+[[component]]
+name = "presettitle"
+type = "text"
+x = 14
+y = 40
+width = 142
+height = 16
+text = "Your swaps"
+font = "bold"
+h_align = "center"
+v_align = "center"
+color = "#FF981F"
+
+[[component]]
+name = "presets"
+type = "layer"
+x = 14
+y = 58
+width = 142
+height = 262
+
+[[component]]
+name = "invtitle"
+type = "text"
+x = 170
+y = 40
+width = 162
+height = 16
+text = "Your inventory"
+font = "bold"
+h_align = "center"
+v_align = "center"
+color = "#FF981F"
+
+[[component]]
+name = "invgrid"
+type = "layer"
+x = 171
+y = 58
+width = 160
+height = 252
+
+[[component]]
+name = "invhint"
+type = "text"
+x = 170
+y = 310
+width = 162
+height = 12
+text = "Click gear to add or remove it"
+font = "regular"
+h_align = "center"
+v_align = "center"
+color = "#9F8B6B"
+
+[[component]]
+name = "pname"
+type = "text"
+x = 346
+y = 40
+width = 152
+height = 18
+text = ""
+font = "bold"
+h_align = "center"
+v_align = "center"
+color = "#FF981F"
+
+[[component]]
+name = "trigger"
+type = "layer"
+x = 346
+y = 60
+width = 36
+height = 34
+options = ["Clear swap item"]
+
+[[component]]
+name = "ptrigger"
+type = "text"
+x = 386
+y = 60
+width = 112
+height = 34
+text = ""
+font = "regular"
+v_align = "center"
+color = "#FFFFFF"
+
+[[component]]
+name = "rename"
+type = "layer"
+x = 346
+y = 98
+width = 74
+height = 22
+options = ["Rename"]
+
+[[component]]
+name = "equipnow"
+type = "layer"
+x = 424
+y = 98
+width = 74
+height = 22
+options = ["Equip now"]
+
+[[component]]
+name = "geartitle"
+type = "text"
+x = 346
+y = 124
+width = 152
+height = 16
+text = "Gear in this swap"
+font = "bold"
+h_align = "center"
+v_align = "center"
+color = "#FF981F"
+
+[[component]]
+name = "geargrid"
+type = "layer"
+x = 346
+y = 142
+width = 152
+height = 108
+
+[[component]]
+name = "addworn"
+type = "layer"
+x = 346
+y = 254
+width = 74
+height = 22
+options = ["Add worn gear"]
+
+[[component]]
+name = "clearswap"
+type = "layer"
+x = 424
+y = 254
+width = 74
+height = 22
+options = ["Clear swap"]
+
+[[component]]
+name = "status"
+type = "text"
+x = 346
+y = 280
+width = 152
+height = 40
+text = ""
+font = "regular"
+h_align = "center"
+v_align = "center"
+color = "#C8B48C"

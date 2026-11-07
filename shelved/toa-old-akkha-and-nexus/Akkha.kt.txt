@@ -1,0 +1,47 @@
+package org.rsmod.content.raids.toa.akkha
+
+import dev.openrune.ServerCacheManager
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
+import jakarta.inject.Inject
+import org.rsmod.api.bosses.runtime.BossCombat
+import org.rsmod.api.bosses.runtime.BossDeps
+import org.rsmod.api.bosses.runtime.BossPluginScript
+import org.rsmod.api.bosses.spec.BossSpec
+import org.rsmod.api.script.onNpcQueue
+import org.rsmod.game.hit.HitType
+import org.rsmod.plugin.scripts.ScriptContext
+
+class Akkha @Inject internal constructor(deps: BossDeps, private val arena: AkkhaArena) :
+    BossPluginScript(deps) {
+    override val spec: BossSpec = AkkhaSpecs.main
+
+    override fun ScriptContext.startup() {
+        deps.extensionRegistry.register(AkkhaSpecs.EXT_SHADOWS) { _, npc, _, _ -> arena.spawnShadows(npc) }
+        deps.extensionRegistry.register(AkkhaSpecs.EXT_SPECIAL) { _, npc, _, _ -> arena.special(npc) }
+        deps.extensionRegistry.register(AkkhaSpecs.EXT_UNSTABLE_ORBS) { _, npc, _, _ -> arena.unstableOrbs(npc) }
+
+        val enrageType = type(AkkhaSpecs.ENRAGE_TYPE)
+        BossCombat.register(this, AkkhaSpecs.main, deps)
+        BossCombat.register(
+            this,
+            AkkhaSpecs.enrage,
+            deps,
+            onModifyHit = {
+                // Final stand: only melee gets through, and landed hits move him between corners.
+                if (npc.type.id == enrageType.id && hit.isFromPlayer && hit.type == HitType.Melee) {
+                    arena.enrageHit(npc, hit.damage)
+                }
+            },
+        )
+
+        for (name in AkkhaSpecs.TYPES) {
+            onNpcQueue(type(name), "queue.death") { arena.bossDowned(npc) }
+        }
+        onNpcQueue(type(AkkhaSpecs.ENRAGE_TYPE), "queue.death") { arena.enrageDied(npc) }
+        onNpcQueue(type(AkkhaSpecs.SHADOW_TYPE), "queue.death") { arena.shadowDied(npc) }
+    }
+
+    private fun type(name: String) =
+        requireNotNull(ServerCacheManager.getNpc(name.asRSCM(RSCMType.NPC))) { "Missing npc type: $name" }
+}

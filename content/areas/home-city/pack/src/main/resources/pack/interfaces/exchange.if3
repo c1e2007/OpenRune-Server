@@ -1,0 +1,249 @@
+# Our Grand Exchange: Buy and Sell tabs, the item on the right with its live price, a quantity,
+# the total and one button. Every trade completes at once at the live Grand Exchange price.
+# Drawn by the exchange_* clientscripts; driven by content/other/grand-exchange GrandExchange.
+
+[[interface]]
+name = "interface.exchange"
+width = 512
+height = 334
+on_load = ["clientscript.exchange_init", "component.exchange:border", "component.exchange:listbg", "component.exchange:panelbg"]
+
+[[component]]
+name = "border"
+type = "layer"
+width = 512
+height = 334
+no_click_through = true
+
+[[component]]
+name = "listbg"
+type = "layer"
+x = 10
+y = 70
+width = 228
+height = 254
+
+[[component]]
+name = "panelbg"
+type = "layer"
+x = 246
+y = 36
+width = 256
+height = 288
+
+[[component]]
+name = "buytab"
+type = "layer"
+x = 12
+y = 38
+width = 108
+height = 26
+options = ["Buy items"]
+
+[[component]]
+name = "selltab"
+type = "layer"
+x = 128
+y = 38
+width = 108
+height = 26
+options = ["Sell items"]
+
+[[component]]
+name = "search"
+type = "layer"
+x = 24
+y = 86
+width = 200
+height = 32
+options = ["Search"]
+
+[[component]]
+name = "hint"
+type = "text"
+x = 24
+y = 130
+width = 200
+height = 180
+text = ""
+font = "regular"
+color = "#C8B48C"
+
+[[component]]
+name = "invgrid"
+type = "layer"
+x = 14
+y = 76
+width = 220
+height = 244
+
+[[component]]
+name = "itembox"
+type = "layer"
+x = 262
+y = 48
+width = 46
+height = 42
+
+[[component]]
+name = "iname"
+type = "text"
+x = 316
+y = 48
+width = 180
+height = 20
+text = ""
+font = "bold"
+v_align = "center"
+color = "#FF981F"
+
+[[component]]
+name = "iprice"
+type = "text"
+x = 316
+y = 70
+width = 180
+height = 18
+text = ""
+font = "regular"
+v_align = "center"
+color = "#FFFFFF"
+
+[[component]]
+name = "qtylabel"
+type = "text"
+x = 262
+y = 104
+width = 230
+height = 18
+text = ""
+font = "bold"
+v_align = "center"
+color = "#FFFFFF"
+
+[[component]]
+name = "q_plus1"
+type = "layer"
+x = 262
+y = 126
+width = 42
+height = 24
+options = ["Add 1"]
+
+[[component]]
+name = "q_plus10"
+type = "layer"
+x = 308
+y = 126
+width = 42
+height = 24
+options = ["Add 10"]
+
+[[component]]
+name = "q_plus100"
+type = "layer"
+x = 354
+y = 126
+width = 42
+height = 24
+options = ["Add 100"]
+
+[[component]]
+name = "q_plus1000"
+type = "layer"
+x = 400
+y = 126
+width = 42
+height = 24
+options = ["Add 1,000"]
+
+[[component]]
+name = "q_enter"
+type = "layer"
+x = 446
+y = 126
+width = 46
+height = 24
+options = ["Enter amount"]
+
+[[component]]
+name = "q_minus1"
+type = "layer"
+x = 262
+y = 154
+width = 42
+height = 24
+options = ["Remove 1"]
+
+[[component]]
+name = "q_minus10"
+type = "layer"
+x = 308
+y = 154
+width = 42
+height = 24
+options = ["Remove 10"]
+
+[[component]]
+name = "q_all"
+type = "layer"
+x = 354
+y = 154
+width = 88
+height = 24
+options = ["All"]
+
+[[component]]
+name = "q_reset"
+type = "layer"
+x = 446
+y = 154
+width = 46
+height = 24
+options = ["Reset"]
+
+[[component]]
+name = "total"
+type = "text"
+x = 262
+y = 190
+width = 230
+height = 18
+text = ""
+font = "bold"
+v_align = "center"
+color = "#FF981F"
+
+[[component]]
+name = "coins"
+type = "text"
+x = 262
+y = 210
+width = 230
+height = 18
+text = ""
+font = "regular"
+v_align = "center"
+color = "#C8B48C"
+
+[[component]]
+name = "confirm"
+type = "layer"
+x = 300
+y = 240
+width = 150
+height = 36
+options = ["Confirm"]
+
+[[component]]
+name = "status"
+type = "text"
+x = 256
+y = 284
+width = 238
+height = 34
+text = ""
+font = "regular"
+h_align = "center"
+v_align = "center"
+color = "#9F8B6B"

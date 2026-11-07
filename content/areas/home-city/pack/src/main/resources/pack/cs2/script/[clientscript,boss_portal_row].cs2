@@ -1,0 +1,31 @@
+// One boss in the list: a striped bar with its name and combat level. Every part of the row
+// carries the Select op, so a click anywhere on it reaches the server as comsub / 3 = boss index.
+[clientscript,boss_portal_row](component $list, int $index, int $y, string $name, string $level)
+def_int $id = calc($index * 3);
+cc_create($list, ^iftype_rectangle, $id);
+cc_setposition(2, $y, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(4, 18, ^setsize_minus, ^setsize_abs);
+cc_setcolour(~boss_portal_rowcolour($index));
+cc_setfill(true);
+cc_setop(1, "Select");
+cc_setopbase($name);
+cc_create($list, ^iftype_text, calc($id + 1));
+cc_setposition(8, $y, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(64, 18, ^setsize_minus, ^setsize_abs);
+cc_settextfont(p12_full);
+cc_settextalign(^settextalign_left, ^settextalign_centre, 0);
+cc_settextshadow(true);
+cc_setcolour(0xffffff);
+cc_settext($name);
+cc_setop(1, "Select");
+cc_setopbase($name);
+cc_create($list, ^iftype_text, calc($id + 2));
+cc_setposition(8, $y, ^setpos_abs_right, ^setpos_abs_top);
+cc_setsize(56, 18, ^setsize_abs, ^setsize_abs);
+cc_settextfont(p11_full);
+cc_settextalign(^settextalign_right, ^settextalign_centre, 0);
+cc_settextshadow(true);
+cc_setcolour(0x9f8b6b);
+cc_settext($level);
+cc_setop(1, "Select");
+cc_setopbase($name);

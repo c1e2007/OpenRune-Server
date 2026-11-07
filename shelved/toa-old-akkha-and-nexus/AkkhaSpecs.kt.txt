@@ -1,0 +1,176 @@
+package org.rsmod.content.raids.toa.akkha
+
+import org.rsmod.api.bosses.dsl.*
+import org.rsmod.api.bosses.spec.BossSpec
+import org.rsmod.api.bosses.spec.DamageExpr
+import org.rsmod.api.bosses.spec.HitType
+
+internal object AkkhaVarns {
+    const val STYLE = "varn.akkha_style"
+    const val ATTACKS = "varn.akkha_attacks"
+    const val IMMUNE = "varn.akkha_immune"
+    const val SPECIAL = "varn.akkha_special"
+
+    const val MELEE = 0
+    const val RANGED = 1
+    const val MAGIC = 2
+}
+
+/**
+ * Akkha at raid level 0, solo scaling (400 hitpoints). He protects against the style he is
+ * attacking with, uses a special after every [ATTACKS_PER_SPECIAL] attacks and then cycles style
+ * melee -> ranged -> magic. Every 20% of his health he becomes immune until a shadow is dispelled
+ * and he is lured into that quadrant (handled by [AkkhaArena] through the `akkha.*` extensions).
+ */
+internal object AkkhaSpecs {
+    const val HEAD_ICON_SLOT = 0
+    const val HEAD_ICON_GRAPHIC = 440
+    const val ATTACKS_PER_SPECIAL = 6
+
+    const val EXT_SHADOWS = "akkha.shadows"
+    const val EXT_SPECIAL = "akkha.special"
+    const val EXT_UNSTABLE_ORBS = "akkha.unstable_orbs"
+
+    val main: BossSpec by lazy { buildMain() }
+    val enrage: BossSpec by lazy { buildEnrage() }
+
+    private fun buildMain(): BossSpec {
+        val countAttack = addVarn(AkkhaVarns.ATTACKS, 1)
+
+        val melee =
+            sequence(
+                anim("seq.npc_akkha_attack_melee_spear"),
+                hit {
+                    damage(DamageExpr.Accuracy(on = DamageExpr.Roll(0..MELEE_MAX)))
+                    type(HitType.Melee)
+                    penetration(PRAYED_PENETRATION)
+                    delay = 1
+                },
+                countAttack,
+            )
+
+        val ranged =
+            sequence(
+                anim("seq.npc_akkha_attack_ranged_spear"),
+                projectile(
+                    spotanim = "spotanim.akkha_ranged_travel",
+                    resolveOnImpact = true,
+                    hit =
+                        hit {
+                            damage(DamageExpr.Accuracy(on = DamageExpr.Roll(0..RANGED_MAX)))
+                            type(HitType.Ranged)
+                            penetration(PRAYED_PENETRATION)
+                        },
+                ),
+                countAttack,
+            )
+
+        val magic =
+            sequence(
+                anim("seq.npc_akkha_attack_magic_spear"),
+                projectile(
+                    spotanim = "spotanim.akkha_magic_travel",
+                    impact = "spotanim.akkha_magic_impact",
+                    resolveOnImpact = true,
+                    hit =
+                        hit {
+                            damage(DamageExpr.Accuracy(on = DamageExpr.Roll(0..MAGIC_MAX)))
+                            type(HitType.Magic)
+                            penetration(PRAYED_PENETRATION)
+                        },
+                ),
+                countAttack,
+            )
+
+        // After a special Akkha moves to the next style and shows its protection prayer.
+        val nextStyle =
+            switch(
+                AkkhaVarns.STYLE,
+                AkkhaVarns.MELEE to
+                    sequence(
+                        setVarn(AkkhaVarns.STYLE, AkkhaVarns.RANGED),
+                        headIcon(HEAD_ICON_SLOT, HEAD_ICON_GRAPHIC, AkkhaVarns.RANGED),
+                    ),
+                AkkhaVarns.RANGED to
+                    sequence(
+                        setVarn(AkkhaVarns.STYLE, AkkhaVarns.MAGIC),
+                        headIcon(HEAD_ICON_SLOT, HEAD_ICON_GRAPHIC, AkkhaVarns.MAGIC),
+                    ),
+                AkkhaVarns.MAGIC to
+                    sequence(
+                        setVarn(AkkhaVarns.STYLE, AkkhaVarns.MELEE),
+                        headIcon(HEAD_ICON_SLOT, HEAD_ICON_GRAPHIC, AkkhaVarns.MELEE),
+                    ),
+            )
+
+        return boss(*TYPES.toTypedArray()) {
+            stats(attackRate = ATTACK_RATE)
+
+            val meleeRef = ability("melee", melee)
+            val rangedRef = ability("ranged", ranged)
+            val magicRef = ability("magic", magic)
+            val special =
+                ability(
+                    "special",
+                    sequence(setVarn(AkkhaVarns.ATTACKS, 0), external(EXT_SPECIAL), nextStyle),
+                )
+            ability("shadows", external(EXT_SHADOWS))
+
+            incoming {
+                rule(varnIs(AkkhaVarns.IMMUNE, 1)) { scalePercent(0) }
+                rule(varnIs(AkkhaVarns.STYLE, AkkhaVarns.MELEE)) { scalePercent(0, HitType.Melee) }
+                rule(varnIs(AkkhaVarns.STYLE, AkkhaVarns.RANGED)) { scalePercent(0, HitType.Ranged) }
+                rule(varnIs(AkkhaVarns.STYLE, AkkhaVarns.MAGIC)) { scalePercent(0, HitType.Magic) }
+            }
+
+            fun stage(name: String, entryHp: Double?) {
+                phase(name, entryHp = entryHp) {
+                    if (entryHp != null) entry = "shadows"
+                    weightedSelectorRandom {
+                        +random(meleeRef, weight = 1, requires = varnIs(AkkhaVarns.STYLE, AkkhaVarns.MELEE))
+                        +random(rangedRef, weight = 1, requires = varnIs(AkkhaVarns.STYLE, AkkhaVarns.RANGED))
+                        +random(magicRef, weight = 1, requires = varnIs(AkkhaVarns.STYLE, AkkhaVarns.MAGIC))
+                    }
+                    forceWhen(varnAtLeast(AkkhaVarns.ATTACKS, ATTACKS_PER_SPECIAL), special)
+                }
+            }
+
+            stage("full", entryHp = null)
+            for (threshold in SHADOW_THRESHOLDS) {
+                stage("shadows_${(threshold * 100).toInt()}", entryHp = threshold)
+            }
+        }
+    }
+
+    private fun buildEnrage(): BossSpec =
+        boss(ENRAGE_TYPE) {
+            stats(attackRate = ENRAGE_ATTACK_RATE)
+            val orbs = ability("unstable_orbs", external(EXT_UNSTABLE_ORBS))
+            // Final stand: protect from magic and missiles, so only melee lands.
+            incoming {
+                rule(org.rsmod.api.bosses.spec.Condition.Always) {
+                    scalePercent(0, HitType.Ranged)
+                    scalePercent(0, HitType.Magic)
+                }
+            }
+            phase("final_stand", lockMovement = true) {
+                weightedSelectorRandom { +random(orbs, weight = 1) }
+            }
+        }
+
+    val TYPES = listOf("npc.akkha_melee")
+    const val ENRAGE_TYPE = "npc.akkha_enrage"
+    const val SHADOW_TYPE = "npc.akkha_shadow"
+
+    val SHADOW_THRESHOLDS = listOf(0.80, 0.60, 0.40, 0.20)
+
+    private const val ATTACK_RATE = 6
+    private const val ENRAGE_ATTACK_RATE = 5
+    private const val MELEE_MAX = 30
+    private const val RANGED_MAX = 25
+    private const val MAGIC_MAX = 25
+
+    // Protection prayers reduce Akkha to chip hits (1-3 in live recordings) rather than blocking.
+    private const val PRAYED_PENETRATION = 10
+}
+

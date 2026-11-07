@@ -1,0 +1,4 @@
+[clientscript,exchange_init](component $border, component $listbg, component $panelbg)
+~stoneborder($border, "Grand Exchange", 0);
+~boss_portal_frame($listbg);
+~boss_portal_frame($panelbg);

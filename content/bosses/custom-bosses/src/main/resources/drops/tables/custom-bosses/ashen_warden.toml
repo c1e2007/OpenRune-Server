@@ -1,0 +1,35 @@
+id = "Ashen Warden Drops"
+npcs = ["npc.custom_boss_ashen_warden"]
+
+[[guaranteed]]
+obj = "obj.infernal_ashes"
+count = 1
+
+[main]
+total = 100
+
+[[main.entries]]
+weight = 40
+obj = "obj.coins"
+count_min = 5000
+count_max = 20000
+
+[[main.entries]]
+weight = 15
+obj = "obj.rune_platebody"
+count = 1
+
+[[main.entries]]
+weight = 25
+obj = "obj.dragon_bones"
+count = 3
+
+[[main.entries]]
+weight = 20
+nothing = true
+
+[[tertiary]]
+numerator = 1
+denominator = 400
+obj = "obj.dragon_claws"
+count = 1

@@ -1,0 +1,26 @@
+# A squall the Cloud Titan calls during his Storm Call (CloudTitanFight.kt). Kill them before the channel ends:
+# each one left alive heals him and blasts the room. It keeps the air elemental's look.
+name = "Squall"
+examine = "The titan's dream, leaking out as weather."
+looks_like = "npc.elemental_air"
+scale = 140
+size = 1
+combat_level = 90
+
+[stats]
+hitpoints = 90
+attack = 1
+strength = 1
+defence = 40
+magic = 1
+ranged = 1
+attack_rate = 8
+respawn_ticks = 50
+aggressive = false
+
+[bonuses]
+stab = 0
+slash = 0
+crush = 0
+magic = 0
+ranged = 0

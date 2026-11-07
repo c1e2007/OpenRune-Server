@@ -1,0 +1,190 @@
+# The Fractured Archive rewards (2026-10-20 update). Stats, wield requirements and wearpos come
+# from the cache; these entries add the server-side weapon setup (stances, attack anims, speeds,
+# projectiles and ammo rules) plus the obj vars that hold charges.
+
+[[varobj]]
+id = "varobj.obligator_charges"
+startBit = 0
+endBit = 15
+
+[[varobj]]
+id = "varobj.zoryas_tome_charges"
+startBit = 0
+endBit = 15
+
+[[varobj]]
+id = "varobj.archivists_folio_charges"
+startBit = 0
+endBit = 15
+
+# Ascension crossbows: fire ascension bolts only (bolt category 2542 in the cache).
+[[item]]
+id = "obj.ascension_crossbows"
+inherit = "obj.ascension_crossbows"
+weaponCategory="Crossbow"
+[item.params]
+"param.required_ammo"=2542
+"param.proj_type"="projanim.bolt"
+"param.equipment_sound"=2244
+"param.attackrate"=3
+"param.attack_range"=6
+"param.attack_anim_stance1"="seq.tfa_human_ascension_crossbow_fire_left_pvn"
+"param.attack_sound_stance1"=2695
+"param.attack_anim_stance2"="seq.tfa_human_ascension_crossbow_fire_right_pvn"
+"param.attack_sound_stance2"=2695
+"param.attack_anim_stance4"="seq.tfa_human_ascension_crossbow_fire_left_pvn"
+"param.attack_sound_stance4"=2695
+"param.bas_readyanim"="seq.tfa_human_ascension_crossbow_ready"
+"param.bas_walk_f"="seq.tfa_human_ascension_crossbow_walk_f"
+"param.bas_walk_b"="seq.tfa_human_ascension_crossbow_walk_f"
+"param.bas_walk_l"="seq.tfa_human_ascension_crossbow_walk_f"
+"param.bas_walk_r"="seq.tfa_human_ascension_crossbow_walk_f"
+"param.bas_running"="seq.tfa_human_ascension_crossbow_run"
+"param.defend_anim"="seq.human_unarmedblock"
+
+[[item]]
+id = "obj.ascension_bolts"
+inherit = "obj.ascension_bolts"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_travel"
+"param.equipment_sound"=2244
+
+[[item]]
+id = "obj.ascension_bolts_diamond_unenchanted"
+inherit = "obj.ascension_bolts_diamond_unenchanted"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_diamond_travel"
+"param.equipment_sound"=2244
+
+[[item]]
+id = "obj.ascension_bolts_diamond_enchanted"
+inherit = "obj.ascension_bolts_diamond_enchanted"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_diamond_travel"
+"param.equipment_sound"=2244
+
+[[item]]
+id = "obj.ascension_bolts_onyx_unenchanted"
+inherit = "obj.ascension_bolts_onyx_unenchanted"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_onyx_travel"
+"param.equipment_sound"=2244
+
+[[item]]
+id = "obj.ascension_bolts_onyx_enchanted"
+inherit = "obj.ascension_bolts_onyx_enchanted"
+[item.params]
+"param.proj_travel"="spotanim.ascension_crossbowbolt_onyx_travel"
+"param.equipment_sound"=2244
+
+# Obligator: two-handed crush weapon, charged with ascension shards plus nature and death runes.
+[[item]]
+id = "obj.obligator"
+inherit = "obj.obligator"
+weaponCategory="Blunt"
+tradeable = false
+[item.params]
+"param.uncharged_variant"="obj.obligator_uncharged"
+"param.equipment_sound"=2233
+"param.attackrate"=5
+"param.attack_anim_stance1"="seq.tfa_human_obligator_attack"
+"param.attack_sound_stance1"=3454
+"param.attack_anim_stance2"="seq.tfa_human_obligator_attack"
+"param.attack_sound_stance2"=3454
+"param.attack_anim_stance4"="seq.tfa_human_obligator_attack"
+"param.attack_sound_stance4"=3454
+"param.bas_readyanim"="seq.tfa_human_obligator_ready"
+"param.bas_walk_f"="seq.tfa_human_obligator_walk_f"
+"param.bas_walk_b"="seq.tfa_human_obligator_walk_b"
+"param.bas_walk_l"="seq.tfa_human_obligator_walk_f"
+"param.bas_walk_r"="seq.tfa_human_obligator_walk_f"
+"param.bas_running"="seq.tfa_human_obligator_run_f"
+"param.defend_anim"="seq.tfa_human_obligator_def"
+
+[[item]]
+id = "obj.obligator_uncharged"
+inherit = "obj.obligator_uncharged"
+weaponCategory="Blunt"
+[item.params]
+"param.charged_variant"="obj.obligator"
+"param.equipment_sound"=2233
+"param.attackrate"=5
+"param.attack_anim_stance1"="seq.tfa_human_obligator_attack"
+"param.attack_sound_stance1"=3454
+"param.attack_anim_stance2"="seq.tfa_human_obligator_attack"
+"param.attack_sound_stance2"=3454
+"param.attack_anim_stance4"="seq.tfa_human_obligator_attack"
+"param.attack_sound_stance4"=3454
+"param.bas_readyanim"="seq.tfa_human_obligator_ready"
+"param.bas_walk_f"="seq.tfa_human_obligator_walk_f"
+"param.bas_walk_b"="seq.tfa_human_obligator_walk_b"
+"param.bas_walk_l"="seq.tfa_human_obligator_walk_f"
+"param.bas_walk_r"="seq.tfa_human_obligator_walk_f"
+"param.bas_running"="seq.tfa_human_obligator_run_f"
+"param.defend_anim"="seq.tfa_human_obligator_def"
+
+# Zorya's tome: powered staff (built-in spell, 3-tick attacks).
+[[item]]
+id = "obj.zoryas_tome"
+inherit = "obj.zoryas_tome"
+weaponCategory="PoweredStaff"
+tradeable = false
+[item.params]
+"param.uncharged_variant"="obj.zoryas_tome_uncharged"
+"param.equipment_sound"=2247
+"param.attackrate"=3
+"param.attack_range"=8
+"param.attack_anim_stance1"="seq.tfa_human_zorya_tome_attack"
+"param.attack_sound_stance1"=6410
+"param.attack_anim_stance2"="seq.tfa_human_zorya_tome_attack"
+"param.attack_sound_stance2"=6410
+"param.attack_anim_stance4"="seq.tfa_human_zorya_tome_attack"
+"param.attack_sound_stance4"=6410
+"param.bas_readyanim"="seq.tfa_human_zorya_tome_ready"
+"param.bas_walk_f"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_walk_b"="seq.tfa_human_zorya_tome_walk_b"
+"param.bas_walk_l"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_walk_r"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_running"="seq.tfa_human_zorya_tome_run"
+"param.defend_anim"="seq.tfa_human_zorya_tome_defend"
+
+[[item]]
+id = "obj.zoryas_tome_uncharged"
+inherit = "obj.zoryas_tome_uncharged"
+weaponCategory="PoweredStaff"
+[item.params]
+"param.charged_variant"="obj.zoryas_tome"
+"param.equipment_sound"=2247
+"param.attackrate"=3
+"param.attack_range"=8
+"param.attack_anim_stance1"="seq.tfa_human_zorya_tome_attack"
+"param.attack_sound_stance1"=6410
+"param.attack_anim_stance2"="seq.tfa_human_zorya_tome_attack"
+"param.attack_sound_stance2"=6410
+"param.attack_anim_stance4"="seq.tfa_human_zorya_tome_attack"
+"param.attack_sound_stance4"=6410
+"param.bas_readyanim"="seq.tfa_human_zorya_tome_ready"
+"param.bas_walk_f"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_walk_b"="seq.tfa_human_zorya_tome_walk_b"
+"param.bas_walk_l"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_walk_r"="seq.tfa_human_zorya_tome_walk_f"
+"param.bas_running"="seq.tfa_human_zorya_tome_run"
+"param.defend_anim"="seq.tfa_human_zorya_tome_defend"
+
+[[item]]
+id = "obj.rondache"
+inherit = "obj.rondache"
+[item.params]
+"param.equipment_sound"=2245
+
+[[item]]
+id = "obj.archivists_folio_empty"
+inherit = "obj.archivists_folio_empty"
+[item.params]
+"param.charged_variant"="obj.archivists_folio"
+
+[[item]]
+id = "obj.archivists_folio"
+inherit = "obj.archivists_folio"
+[item.params]
+"param.uncharged_variant"="obj.archivists_folio_empty"

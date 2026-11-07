@@ -1,0 +1,22 @@
+// One notable drop: the item in a small bronze-edged slot.
+[proc,boss_portal_drop](component $drops, int $slot, obj $obj)
+if ($obj = null) {
+    return;
+}
+def_int $x = calc($slot * 48);
+cc_create($drops, ^iftype_rectangle, calc($slot * 3));
+cc_setposition($x, 0, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(42, 40, ^setsize_abs, ^setsize_abs);
+cc_setcolour(0x2b2318);
+cc_setfill(true);
+cc_create($drops, ^iftype_rectangle, calc($slot * 3 + 1));
+cc_setposition($x, 0, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(42, 40, ^setsize_abs, ^setsize_abs);
+cc_setcolour(0x5a4a2f);
+cc_setfill(false);
+cc_create($drops, ^iftype_graphic, calc($slot * 3 + 2));
+cc_setposition(calc($x + 5), 4, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(32, 32, ^setsize_abs, ^setsize_abs);
+cc_setgraphicshadow(0x333333);
+cc_setoutline(1);
+cc_setobject_nonum($obj, 1);

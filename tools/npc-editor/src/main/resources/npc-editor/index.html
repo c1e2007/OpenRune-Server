@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NPC Editor</title>
+<style>
+  :root {
+    --bg: #1b1a17; --panel: #26241f; --panel2: #2f2c26; --line: #3d3a32; --text: #e8e2d4;
+    --muted: #a39c8b; --accent: #d9a441; --accent2: #f0c46b; --danger: #d0604a; --ok: #7fb069;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.4 system-ui, "Segoe UI", sans-serif; }
+  #app { display: grid; grid-template-columns: 310px 1fr 300px; height: 100vh; }
+  aside { background: var(--panel); overflow-y: auto; padding: 12px; border-right: 1px solid var(--line); }
+  aside.right { border-right: 0; border-left: 1px solid var(--line); }
+  h1 { font-size: 16px; margin: 0 0 10px; color: var(--accent2); letter-spacing: .3px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 16px 0 6px; }
+  input[type=text], input[type=number] { width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; font: inherit; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 5px;
+    padding: 6px 10px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #1b1a17; border-color: var(--accent); font-weight: 600; }
+  button.small { padding: 2px 7px; font-size: 12px; }
+  button.danger:hover { border-color: var(--danger); color: var(--danger); }
+  .results { max-height: 190px; overflow-y: auto; border: 1px solid var(--line); border-radius: 5px; margin-top: 6px; }
+  .results:empty { display: none; }
+  .result { padding: 5px 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+  .result:hover { background: var(--panel2); }
+  .result small { color: var(--muted); white-space: nowrap; }
+  .tabs { display: flex; gap: 4px; margin-top: 6px; }
+  .tabs button.on { border-color: var(--accent); color: var(--accent2); }
+  .part { border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; margin-bottom: 6px; background: var(--panel2); }
+  .part.sel { border-color: var(--accent); }
+  .part .head { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .part .head span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .part .body { display: none; margin-top: 6px; }
+  .part.sel .body { display: block; }
+  .row { display: grid; grid-template-columns: 62px 1fr 46px; align-items: center; gap: 6px; margin: 3px 0; }
+  .row label { color: var(--muted); }
+  .row output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .check { display: flex; gap: 6px; align-items: center; color: var(--muted); margin: 4px 0; }
+  main { position: relative; overflow: hidden; }
+  #view { width: 100%; height: 100%; display: block; }
+  #hud { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
+  #toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--panel2);
+    border: 1px solid var(--accent); padding: 8px 14px; border-radius: 6px; display: none; max-width: 70%; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; }
+  .sw { height: 30px; border-radius: 4px; border: 2px solid transparent; cursor: pointer; position: relative; }
+  .sw.sel { border-color: #fff; }
+  .sw.changed::after { content: ""; position: absolute; right: 2px; top: 2px; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent2); box-shadow: 0 0 0 1px #000; }
+  #picker { display: none; margin-top: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
+  .preview { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .preview div { width: 46px; height: 28px; border-radius: 4px; border: 1px solid var(--line); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .field label { display: block; color: var(--muted); margin: 6px 0 2px; }
+  pre#log { background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 6px; max-height: 160px;
+    overflow: auto; font-size: 11px; white-space: pre-wrap; display: none; }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0; }
+  .flex { display: flex; gap: 6px; flex-wrap: wrap; }
+  #tools { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    background: rgba(38,36,31,.92); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  #tools .modes { display: flex; gap: 3px; flex-wrap: wrap; }
+  #tools .modes button { padding: 4px 8px; font-size: 12px; }
+  #tools .modes button.on { background: var(--accent); color: #1b1a17; border-color: var(--accent); font-weight: 600; }
+  #tools .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 2px; }
+  #tools label { color: var(--muted); font-size: 12px; display: flex; gap: 5px; align-items: center; }
+  #tools input[type=range] { width: 90px; }
+  #tools input[type=color] { width: 32px; height: 24px; padding: 0; border: 0; background: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h1>NPC Editor</h1>
+    <a href="/preview" style="color:#f0c46b">Boss preview (animations, live reload) →</a>
+    <h2>Start from an NPC</h2>
+    <input id="npcSearch" type="text" placeholder="Search NPCs, e.g. man" value="man">
+    <div id="npcResults" class="results"></div>
+    <div class="flex" style="margin-top:6px"><button id="openBtn" class="small">Open saved…</button></div>
+    <div id="projectResults" class="results"></div>
+
+    <h2>Add to it</h2>
+    <div class="tabs">
+      <button data-tab="item" class="on">Worn item</button>
+      <button data-tab="npc">NPC part</button>
+      <button data-tab="model">Model id</button>
+    </div>
+    <input id="addSearch" type="text" placeholder="Search items, e.g. dragon full helm" style="margin-top:6px">
+    <div id="addResults" class="results"></div>
+    <p class="hint" id="addHint">Worn items fit the body and move with it.</p>
+
+    <h2>Parts <small id="partCount" style="text-transform:none"></small></h2>
+    <div id="parts"></div>
+  </aside>
+
+  <main>
+    <canvas id="view"></canvas>
+    <div id="tools">
+      <div class="modes" id="modes">
+        <button data-mode="view" class="on" title="Rotate the view and click the model to pick a colour (V)">View</button>
+        <button data-mode="grab" title="Grab and drag the surface freely (G)">Grab</button>
+        <button data-mode="draw" title="Push the surface out; hold Shift to push it in (D)">Push / Pull</button>
+        <button data-mode="inflate" title="Puff it up; hold Shift to shrink it (I)">Inflate</button>
+        <button data-mode="smooth" title="Smooth out lumps (S)">Smooth</button>
+        <button data-mode="flatten" title="Flatten to the spot you started on (F)">Flatten</button>
+        <button data-mode="paint" title="Paint triangles; Shift to un-paint, Alt-click to pick a colour (P)">Paint</button>
+        <button data-mode="erase" title="Rub triangles out; Shift to bring them back (E)">Erase</button>
+      </div>
+      <div class="sep"></div>
+      <label title="[ and ] change it too">Size <input id="bRadius" type="range" min="3" max="150" value="24"></label>
+      <label>Strength <input id="bStrength" type="range" min="1" max="100" value="40"></label>
+      <label title="Paint colour"><input id="bColour" type="color" value="#b03a2e"></label>
+      <label title="Do the same on the other side of the body"><input id="bMirror" type="checkbox" checked> Mirror</label>
+      <div class="sep"></div>
+      <button class="small" id="undoBtn" title="Ctrl+Z">Undo</button>
+      <button class="small" id="redoBtn" title="Ctrl+Y">Redo</button>
+    </div>
+    <div id="toast"></div>
+    <div id="hud">Drag to rotate · right-drag to pan · scroll to zoom · in a brush mode, drag on the model to sculpt (drag off it to rotate)</div>
+  </main>
+
+  <aside class="right">
+    <h2 style="margin-top:0">Colours</h2>
+    <p class="hint">Click a colour (or click the model) to change it everywhere it's used.</p>
+    <label class="check"><input type="checkbox" id="onlyPart"> Only change it on the selected part</label>
+    <div id="swatches" class="swatches"></div>
+    <div id="picker">
+      <div class="preview"><div id="pickFrom"></div>→<div id="pickTo"></div><input id="pickHex" type="color" style="width:46px;height:28px;padding:0;border:0;background:none"></div>
+      <div class="row"><label>Hue</label><input id="hH" type="range" min="0" max="63"><output id="hHo"></output></div>
+      <div class="row"><label>Saturation</label><input id="hS" type="range" min="0" max="7"><output id="hSo"></output></div>
+      <div class="row"><label>Lightness</label><input id="hL" type="range" min="0" max="127"><output id="hLo"></output></div>
+      <div class="flex"><button id="resetColour" class="small">Reset this colour</button></div>
+    </div>
+
+    <h2>Whole NPC</h2>
+    <div class="row"><label>Size %</label><input id="scale" type="range" min="25" max="400" value="100"><output id="scaleO">100</output></div>
+    <div class="row"><label>Tiles</label><input id="tiles" type="range" min="1" max="10" value="1"><output id="tilesO">1</output></div>
+
+    <h2>Save</h2>
+    <div class="field"><label>Name in game</label><input id="name" type="text" value="Man"></div>
+    <div class="field"><label>Id (file name, a-z 0-9 _)</label><input id="npcId" type="text" value="my_man"></div>
+    <div class="field"><label>Examine</label><input id="examine" type="text" placeholder="One of a kind."></div>
+    <div class="grid2">
+      <div class="field"><label>Combat level</label><input id="combat" type="number" value="2" min="1"></div>
+      <div class="field"><label>Hitpoints</label><input id="hp" type="number" value="7" min="1"></div>
+    </div>
+    <div id="saveOver" style="display:none;margin-top:8px">
+      <button id="saveOverBtn" class="primary" style="width:100%"></button>
+      <p class="hint">Changes this NPC itself (and its pet, and anything else using the model). The old model is backed up in .data/npc-editor-backups.</p>
+    </div>
+    <div class="flex" style="margin-top:10px">
+      <button id="saveBtn" class="primary">Save NPC</button>
+      <button id="buildBtn">Build into game</button>
+    </div>
+    <p class="hint">Save writes the NPC. Build puts every saved NPC into the cache (about 2 min); then restart the server and type <b>::boss &lt;id&gt;</b>.</p>
+    <pre id="log"></pre>
+  </aside>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// ---------- Jagex HSL16 <-> RGB ----------
+const BRIGHT = 0.7;
+function hsl16ToRgb(c) {
+  const h = (c >> 10) & 63, s = (c >> 7) & 7, l = c & 127;
+  const hue = h / 64 + 0.0078125, sat = s / 8 + 0.0625, lum = l / 128;
+  let r = lum, g = lum, b = lum;
+  if (sat !== 0) {
+    const q = lum < 0.5 ? lum * (1 + sat) : lum + sat - lum * sat, p = 2 * lum - q;
+    const f = t => { t = (t + 1) % 1; return t < 1/6 ? p + (q - p) * 6 * t : t < 1/2 ? q : t < 2/3 ? p + (q - p) * (2/3 - t) * 6 : p; };
+    r = f(hue + 1/3); g = f(hue); b = f(hue - 1/3);
+  }
+  return [Math.pow(r, BRIGHT), Math.pow(g, BRIGHT), Math.pow(b, BRIGHT)];
+}
+const css = c => { const [r,g,b] = hsl16ToRgb(c); return `rgb(${r*255|0},${g*255|0},${b*255|0})`; };
+const hex = c => "#" + hsl16ToRgb(c).map(v => Math.round(v*255).toString(16).padStart(2,"0")).join("");
+function rgbToHsl16(hexStr) {
+  let [r,g,b] = [1,3,5].map(i => Math.pow(parseInt(hexStr.substr(i,2),16)/255, 1/BRIGHT));
+  const max = Math.max(r,g,b), min = Math.min(r,g,b), l = (max+min)/2;
+  let h = 0, s = 0;
+  if (max !== min) {
+    const d = max - min; s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+    h = max === r ? (g-b)/d + (g<b?6:0) : max === g ? (b-r)/d + 2 : (r-g)/d + 4; h /= 6;
+  }
+  const H = Math.max(0, Math.min(63, Math.round(h*64 - 0.5))), S = Math.max(0, Math.min(7, Math.round(s*8 - 0.5))), L = Math.max(0, Math.min(127, Math.round(l*128)));
+  return (H << 10) | (S << 7) | L;
+}
+
+// ---------- state ----------
+const state = { base: null, parts: [], recolour: {}, sel: -1, pickColour: null };
+const models = new Map();
+const $ = id => document.getElementById(id);
+const api = async (url, opts) => { const r = await fetch(url, opts); const j = await r.json(); if (j.error) throw new Error(j.error); return j; };
+const toast = (msg, ms = 2600) => { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); };
+async function getModel(id) { if (!models.has(id)) models.set(id, await api(`/api/model?id=${id}`)); return models.get(id); }
+
+// ---------- 3D ----------
+const canvas = $("view");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2a2822);
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 20000);
+camera.position.set(-260, 180, 420);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 100, 0);
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x403828, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(300, 500, 400); scene.add(sun);
+const grid = new THREE.GridHelper(1024, 8, 0x5a5546, 0x3d3a32); scene.add(grid);   // 128 units = one tile
+const group = new THREE.Group(); scene.add(group);
+let meshes = [];
+
+function resize() { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+window.addEventListener("resize", resize);
+(function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+
+function colourOf(part, c) {
+  c = part.sourceRecolour[c] ?? c;
+  c = part.recolour[c] ?? c;
+  return state.recolour[c] ?? c;
+}
+/** The colour as the user sees it before their own edits: what the swatch list groups by. */
+function baseColourOf(part, c) { return part.sourceRecolour[c] ?? c; }
+
+// OSRS models are y-down with the front at -z: turning them 180° about x stands them up facing
+// the camera without mirroring them (the NPC's right hand shows on the screen's left).
+// Freehand nudges (p.moves) are in the model's own units, before the part's size and turn.
+function placer(p) {
+  const k = Number($("scale").value) / 100, rad = p.rotate * Math.PI / 180, cs = Math.cos(rad), sn = Math.sin(rad), s = p.scale / 100;
+  const flip = p.mirror ? -1 : 1;
+  return {
+    vert(m, i) {
+      const mv = p.moves[i], x = (m.vx[i] + (mv ? mv[0] : 0))*s*flip, y = (m.vy[i] + (mv ? mv[1] : 0))*s, z = (m.vz[i] + (mv ? mv[2] : 0))*s;
+      return [(x*cs - z*sn + p.dx)*k, -(y + p.dy)*k, -(x*sn + z*cs + p.dz)*k];
+    },
+    /** A move on screen (world units) as a nudge in the model's own units. */
+    toLocal(dx, dy, dz) {
+      const a = dx / k, b = -dy / k, c = -dz / k;
+      return [(a*cs + c*sn) / (s*flip), b / s, (-a*sn + c*cs) / s];
+    },
+  };
+}
+function fillPart(p, m, pos, col) {
+  const { vert } = placer(p), n = m.fa.length;
+  pos.fill(0);
+  for (let f = 0; f < n; f++) {
+    if (m.alpha[f] >= 254 || p.hide[f]) continue;
+    const vs = [m.fa[f], m.fb[f], m.fc[f]];
+    const rgb = hsl16ToRgb(p.paint[f] ?? colourOf(p, m.color[f]));
+    for (let j = 0; j < 3; j++) { pos.set(vert(m, vs[j]), f*9 + j*3); col.set(rgb, f*9 + j*3); }
+  }
+}
+/** Redraws one part in place (no new meshes), for live sculpting. */
+function refreshPart(pi) {
+  const mesh = meshes.find(x => x.userData.part === pi); if (!mesh) return;
+  const g = mesh.geometry;
+  fillPart(state.parts[pi], models.get(state.parts[pi].model), g.attributes.position.array, g.attributes.color.array);
+  g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
+  g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
+}
+
+async function rebuild() {
+  for (const m of meshes) { group.remove(m); m.geometry.dispose(); }
+  meshes = [];
+  for (let pi = 0; pi < state.parts.length; pi++) {
+    const p = state.parts[pi];
+    if (!p.visible) continue;
+    const m = await getModel(p.model);
+    const n = m.fa.length, pos = new Float32Array(n * 9), col = new Float32Array(n * 9);
+    fillPart(p, m, pos, col);
+    const faceSrc = Int32Array.from(m.color);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true,
+      emissive: pi === state.sel ? 0x2a1c00 : 0x000000 });
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.userData = { part: pi, faceSrc };
+    group.add(mesh); meshes.push(mesh);
+  }
+  grid.scale.setScalar(Number($("tiles").value));
+  renderSwatches();
+}
+
+// click a face -> pick its colour
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let downAt = null;
+canvas.addEventListener("pointerdown", e => downAt = [e.clientX, e.clientY]);
+canvas.addEventListener("pointerup", e => {
+  if (brush.mode !== "view") return;
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4 || e.button !== 0) return;
+  const r = canvas.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(meshes)[0];
+  if (!hit) return;
+  const { part, faceSrc } = hit.object.userData;
+  state.sel = part; renderParts();
+  pickColour(baseColourOf(state.parts[part], faceSrc[hit.faceIndex]));
+  rebuild();
+});
+
+// ---------- colours ----------
+function usedColours() {
+  const counts = new Map();
+  state.parts.forEach((p, pi) => {
+    if (!p.visible || !models.has(p.model)) return;
+    if ($("onlyPart").checked && pi !== state.sel) return;
+    for (const c of models.get(p.model).color) { const b = baseColourOf(p, c); counts.set(b, (counts.get(b) || 0) + 1); }
+  });
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(e => e[0]);
+}
+function currentTo(c) {
+  const p = state.parts[state.sel];
+  if ($("onlyPart").checked && p) return p.recolour[c] ?? state.recolour[c] ?? c;
+  return state.recolour[c] ?? c;
+}
+function renderSwatches() {
+  const el = $("swatches"); el.innerHTML = "";
+  for (const c of usedColours().slice(0, 96)) {
+    const d = document.createElement("div");
+    const to = currentTo(c);
+    d.className = "sw" + (c === state.pickColour ? " sel" : "") + (to !== c ? " changed" : "");
+    d.style.background = css(to); d.title = `colour ${c}` + (to !== c ? ` → ${to}` : "");
+    d.onclick = () => pickColour(c);
+    el.appendChild(d);
+  }
+}
+function pickColour(c) {
+  state.pickColour = c;
+  $("picker").style.display = "block";
+  const to = currentTo(c);
+  $("pickFrom").style.background = css(c);
+  setPickerTo(to, false);
+  renderSwatches();
+}
+function setPickerTo(to, apply = true) {
+  $("pickTo").style.background = css(to);
+  $("pickHex").value = hex(to);
+  $("hH").value = (to >> 10) & 63; $("hS").value = (to >> 7) & 7; $("hL").value = to & 127;
+  $("hHo").textContent = $("hH").value; $("hSo").textContent = $("hS").value; $("hLo").textContent = $("hL").value;
+  if (apply) applyColour(to);
+}
+function applyColour(to) {
+  const c = state.pickColour; if (c == null) return;
+  const p = state.parts[state.sel];
+  const map = $("onlyPart").checked && p ? p.recolour : state.recolour;
+  if (to === c) delete map[c]; else map[c] = to;
+  rebuild();
+}
+for (const id of ["hH", "hS", "hL"]) $(id).addEventListener("input", () =>
+  setPickerTo((Number($("hH").value) << 10) | (Number($("hS").value) << 7) | Number($("hL").value)));
+$("pickHex").addEventListener("input", e => setPickerTo(rgbToHsl16(e.target.value)));
+$("resetColour").onclick = () => setPickerTo(state.pickColour);
+$("onlyPart").onchange = () => { if (state.sel < 0 && $("onlyPart").checked) toast("Select a part first (click it in the list or on the model)."); renderSwatches(); };
+
+// ---------- parts ----------
+function addPart(model, label, opts = {}) {
+  state.parts.push({ model, label, sourceRecolour: opts.sourceRecolour || {}, recolour: {}, dx: 0, dy: opts.dy || 0, dz: 0,
+    scale: 100, rotate: 0, rigged: opts.rigged ?? true, visible: true, mirror: false, bone: null, moves: {}, paint: {}, hide: {} });
+}
+/** Fills in the freehand fields on parts from older saves, and turns a saved hidden list back into a lookup. */
+function normalisePart(p) {
+  p.moves = p.moves || {}; p.paint = p.paint || {};
+  if (!p.hide) { p.hide = {}; for (const f of p.hidden || []) p.hide[f] = 1; }
+  delete p.hidden;
+  return p;
+}
+const serialiseParts = () => state.parts.map(p => { const { hide, ...rest } = p; return { ...rest, hidden: Object.keys(hide || {}).map(Number) }; });
+function renderParts() {
+  const el = $("parts"); el.innerHTML = "";
+  $("partCount").textContent = `(${state.parts.length})`;
+  state.parts.forEach((p, i) => {
+    const d = document.createElement("div");
+    d.className = "part" + (i === state.sel ? " sel" : "");
+    d.innerHTML = `<div class="head"><input type="checkbox" ${p.visible ? "checked" : ""} title="Show"><span title="${p.label}">${p.label}</span>
+      <button class="small danger" title="Remove">✕</button></div>
+      <div class="body">
+        ${slider("His R → L", "dx", -512, 512, p.dx)}${slider("Up/down", "dy", -512, 512, p.dy)}${slider("Front→back", "dz", -512, 512, p.dz)}
+        ${slider("Size %", "scale", 10, 400, p.scale)}${slider("Turn °", "rotate", -180, 180, p.rotate)}
+        <div class="row" style="grid-template-columns:62px 1fr"><label>Moves with</label>
+          <select data-k="hold" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:4px">
+            <option value="own" ${holdOf(p) === "own" ? "selected" : ""}>Its own bones (worn items)</option>
+            <option value="near" ${holdOf(p) === "near" ? "selected" : ""}>Nearest body part</option>
+            <option value="right" ${holdOf(p) === "right" ? "selected" : ""}>His right hand (weapon)</option>
+            <option value="left" ${holdOf(p) === "left" ? "selected" : ""}>His left hand (off-hand weapon)</option>
+          </select></div>
+        <label class="check" title="Flip left to right, e.g. to turn a right-hand weapon into a left-hand one"><input type="checkbox" data-k="mirror" ${p.mirror ? "checked" : ""}> Mirror (flip left ↔ right)</label>
+        <div class="flex" style="margin-bottom:4px"><button class="small" data-act="toLeft">Move to left hand</button><button class="small" data-act="toRight">Move to right hand</button></div>
+        <div class="flex"><button class="small" data-act="dup">Duplicate</button><button class="small" data-act="mirror">Mirror copy</button></div>
+        <div class="flex" style="margin-top:4px"><button class="small danger" data-act="clearFree" title="Undo all sculpting, painting and erasing on this part">Clear freehand edits</button></div>
+      </div>`;
+    const [vis, , del] = [d.querySelector("input"), null, d.querySelector(".danger")];
+    d.querySelector(".head").onclick = e => { if (e.target === vis || e.target === del) return; state.sel = state.sel === i ? -1 : i; renderParts(); rebuild(); };
+    vis.onchange = () => { p.visible = vis.checked; rebuild(); };
+    del.onclick = () => { state.parts.splice(i, 1); if (state.sel >= state.parts.length) state.sel = -1; renderParts(); rebuild(); };
+    d.querySelectorAll("input[type=range]").forEach(r => r.oninput = () => {
+      p[r.dataset.k] = Number(r.value); r.nextElementSibling.textContent = r.value; rebuild(); });
+    d.querySelector("select[data-k=hold]").onchange = e => { setHold(p, e.target.value); };
+    d.querySelector("input[data-k=mirror]").onchange = e => { p.mirror = e.target.checked; rebuild(); };
+    // A weapon's worn model sits in the right hand; mirroring it puts it in the left hand.
+    d.querySelector("[data-act=toLeft]").onclick = () => { p.mirror = true; p.dx = Math.abs(p.dx); setHold(p, "left"); renderParts(); rebuild(); };
+    d.querySelector("[data-act=toRight]").onclick = () => { p.mirror = false; p.dx = 0; setHold(p, "right"); renderParts(); rebuild(); };
+    d.querySelector("[data-act=clearFree]").onclick = () => { pushUndo(i); p.moves = {}; p.paint = {}; p.hide = {}; rebuild(); };
+    d.querySelector("[data-act=dup]").onclick = () => { state.parts.splice(i + 1, 0, JSON.parse(JSON.stringify({ ...p, label: p.label + " copy" }))); renderParts(); rebuild(); };
+    d.querySelector("[data-act=mirror]").onclick = () => { state.parts.splice(i + 1, 0, JSON.parse(JSON.stringify({ ...p, label: p.label + " (other side)", dx: -p.dx, rotate: -p.rotate }))); renderParts(); rebuild(); };
+    el.appendChild(d);
+  });
+}
+const RIGHT_HAND = 50, LEFT_HAND = 161;
+const holdOf = p => p.bone === RIGHT_HAND ? "right" : p.bone === LEFT_HAND ? "left" : p.rigged ? "own" : "near";
+function setHold(p, v) {
+  p.bone = v === "right" ? RIGHT_HAND : v === "left" ? LEFT_HAND : null;
+  p.rigged = v !== "near";
+}
+const slider = (label, k, min, max, v) =>
+  `<div class="row"><label>${label}</label><input type="range" data-k="${k}" min="${min}" max="${max}" value="${v}"><output>${v}</output></div>`;
+
+// ---------- base npc ----------
+async function loadBase(id) {
+  const npc = await api(`/api/npc?id=${id}`);
+  state.base = npc; state.parts = []; state.recolour = {}; state.sel = -1; state.pickColour = null;
+  $("picker").style.display = "none";
+  npc.models.forEach((m, i) => addPart(m, `${npc.name} part ${i + 1}`, { sourceRecolour: npc.recolour }));
+  $("name").value = npc.name;
+  $("npcId").value = ("my_" + (npc.gameval || npc.name)).toLowerCase().replace(/[^a-z0-9_]/g, "_").replace(/_+/g, "_");
+  $("combat").value = Math.max(1, npc.combat);
+  $("scale").value = Math.round(npc.widthScale / 128 * 100); $("scaleO").textContent = $("scale").value;
+  $("tiles").value = npc.size; $("tilesO").textContent = npc.size;
+  undoStack.length = 0; redoStack.length = 0;
+  const own = npc.packModels || [];
+  $("saveOver").style.display = own.length ? "block" : "none";
+  if (own.length) $("saveOverBtn").textContent = `Save over ${own[0].name}`;
+  await Promise.all(state.parts.map(p => getModel(p.model)));
+  renderParts(); await rebuild();
+  toast(`Loaded ${npc.name} (${npc.models.length} parts)`);
+}
+
+let npcTimer;
+async function searchNpcs() {
+  const list = await api(`/api/npcs?q=${encodeURIComponent($("npcSearch").value)}`);
+  $("npcResults").innerHTML = "";
+  for (const n of list) {
+    const d = document.createElement("div"); d.className = "result";
+    d.innerHTML = `<span>${n.name}</span><small>lvl ${n.combat > 0 ? n.combat : "-"} · ${n.gameval || n.id}</small>`;
+    d.onclick = () => { $("npcResults").innerHTML = ""; loadBase(n.id); };
+    $("npcResults").appendChild(d);
+  }
+}
+$("npcSearch").addEventListener("input", () => { clearTimeout(npcTimer); npcTimer = setTimeout(searchNpcs, 220); });
+$("npcSearch").addEventListener("focus", searchNpcs);
+
+// ---------- adding ----------
+let tab = "item", addTimer;
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  tab = b.dataset.tab; $("addResults").innerHTML = ""; $("addSearch").value = "";
+  $("addSearch").placeholder = { item: "Search items, e.g. dragon full helm", npc: "Search NPCs to take parts from", model: "Model id, e.g. 27683" }[tab];
+  $("addHint").textContent = { item: "Worn items fit the body and move with it.",
+    npc: "Parts from other NPCs: move them into place with the sliders. They follow the nearest body part when animating.",
+    model: "Any model by id (from osrs-dumps/dump.npc model1=…). Press Enter to add." }[tab];
+});
+async function searchAdd() {
+  const q = $("addSearch").value, el = $("addResults"); el.innerHTML = "";
+  if (tab === "item") {
+    for (const it of await api(`/api/items?q=${encodeURIComponent(q)}`)) {
+      const d = document.createElement("div"); d.className = "result";
+      d.innerHTML = `<span>${it.name}</span><small>${it.models.length} model${it.models.length > 1 ? "s" : ""}</small>`;
+      d.onclick = async () => {
+        it.models.forEach((m, i) => addPart(m, it.name + (it.models.length > 1 ? ` ${i + 1}` : ""), { sourceRecolour: it.recolour, dy: it.offset || 0 }));
+        await Promise.all(it.models.map(getModel)); state.sel = state.parts.length - 1; renderParts(); rebuild(); toast(`Added ${it.name}`);
+      };
+      el.appendChild(d);
+    }
+  } else if (tab === "npc") {
+    for (const n of await api(`/api/npcs?q=${encodeURIComponent(q)}`)) {
+      const d = document.createElement("div"); d.className = "result";
+      d.innerHTML = `<span>${n.name}</span><small>${n.parts} parts · ${n.gameval || n.id}</small>`;
+      d.onclick = async () => {
+        const npc = await api(`/api/npc?id=${n.id}`);
+        el.innerHTML = "";
+        npc.models.forEach((m, i) => {
+          const r = document.createElement("div"); r.className = "result";
+          r.innerHTML = `<span>${npc.name} part ${i + 1}</span><small>model ${m} · add</small>`;
+          r.onclick = async () => { addPart(m, `${npc.name} part ${i + 1}`, { sourceRecolour: npc.recolour, rigged: false });
+            await getModel(m); state.sel = state.parts.length - 1; renderParts(); rebuild(); };
+          el.appendChild(r);
+        });
+        const all = document.createElement("div"); all.className = "result";
+        all.innerHTML = `<span><b>Add all ${npc.models.length} parts</b></span><small></small>`;
+        all.onclick = async () => { npc.models.forEach((m, i) => addPart(m, `${npc.name} part ${i + 1}`, { sourceRecolour: npc.recolour, rigged: false }));
+          await Promise.all(npc.models.map(getModel)); renderParts(); rebuild(); };
+        el.prepend(all);
+      };
+      el.appendChild(d);
+    }
+  }
+}
+$("addSearch").addEventListener("input", () => { if (tab === "model") return; clearTimeout(addTimer); addTimer = setTimeout(searchAdd, 220); });
+$("addSearch").addEventListener("keydown", async e => {
+  if (tab !== "model" || e.key !== "Enter") return;
+  const id = parseInt($("addSearch").value, 10); if (!(id >= 0)) return;
+  try { await getModel(id); addPart(id, `model ${id}`, { rigged: false }); state.sel = state.parts.length - 1; renderParts(); rebuild(); }
+  catch (err) { toast("Couldn't load model " + id + ": " + err.message); }
+});
+
+// ---------- whole npc ----------
+$("scale").oninput = () => { $("scaleO").textContent = $("scale").value; rebuild(); };
+$("tiles").oninput = () => { $("tilesO").textContent = $("tiles").value; grid.scale.setScalar(Number($("tiles").value)); };
+
+// ---------- save / open / build ----------
+$("saveBtn").onclick = async () => {
+  try {
+    const body = { id: $("npcId").value.trim(), name: $("name").value.trim(), examine: $("examine").value.trim(),
+      baseNpc: state.base.id, combat: Number($("combat").value), hitpoints: Number($("hp").value),
+      scale: Number($("scale").value), size: Number($("tiles").value), recolour: state.recolour, parts: serialiseParts() };
+    const r = await api("/api/save", { method: "POST", body: JSON.stringify(body) });
+    toast(`Saved ${body.name} (${r.faces} faces) → ${r.bossFile}. Now press "Build into game".`, 5000);
+  } catch (e) { toast("Save failed: " + e.message, 6000); }
+};
+$("openBtn").onclick = async () => {
+  const el = $("projectResults"); el.innerHTML = "";
+  const list = await api("/api/projects");
+  if (!list.length) { toast("Nothing saved yet."); return; }
+  for (const id of list) {
+    const d = document.createElement("div"); d.className = "result"; d.innerHTML = `<span>${id}</span><small>open</small>`;
+    d.onclick = async () => {
+      el.innerHTML = "";
+      const p = await api(`/api/project?id=${id}`);
+      await loadBase(p.baseNpc);
+      state.parts = p.parts.map(normalisePart); state.recolour = p.recolour || {};
+      for (const k of ["name", "examine"]) $(k).value = p[k] || "";
+      $("npcId").value = p.id; $("combat").value = p.combat; $("hp").value = p.hitpoints;
+      $("scale").value = p.scale; $("scaleO").textContent = p.scale; $("tiles").value = p.size; $("tilesO").textContent = p.size;
+      await Promise.all(state.parts.map(x => getModel(x.model))); renderParts(); rebuild(); toast(`Opened ${p.name}`);
+    };
+    el.appendChild(d);
+  }
+};
+$("buildBtn").onclick = async () => {
+  await api("/api/build", { method: "POST" });
+  const log = $("log"); log.style.display = "block"; log.textContent = "Building… (about 2 minutes)\n";
+  const poll = setInterval(async () => {
+    const s = await api("/api/build");
+    log.textContent = s.log.split("\n").filter(l => !/Picked up JAVA_TOOL_OPTIONS/.test(l)).slice(-40).join("\n") || "Building…";
+    log.scrollTop = log.scrollHeight;
+    if (!s.running) { clearInterval(poll); toast(/BUILD DONE/.test(s.log) ? "Built! Restart the server, then ::boss " + $("npcId").value : "Build failed, see the log.", 7000); }
+  }, 2000);
+};
+
+// ---------- freehand ----------
+const brush = { mode: "view", stroke: null, paint: rgbToHsl16($("bColour").value) };
+const undoStack = [], redoStack = [];
+const snap = pi => { const p = state.parts[pi]; return { pi, moves: JSON.parse(JSON.stringify(p.moves)), paint: { ...p.paint }, hide: { ...p.hide } }; };
+function pushUndo(pi) { undoStack.push(snap(pi)); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; }
+function swapState(from, to) {
+  const s = from.pop(); if (!s || !state.parts[s.pi]) return;
+  to.push(snap(s.pi));
+  Object.assign(state.parts[s.pi], { moves: s.moves, paint: s.paint, hide: s.hide });
+  refreshPart(s.pi);
+}
+$("undoBtn").onclick = () => swapState(undoStack, redoStack);
+$("redoBtn").onclick = () => swapState(redoStack, undoStack);
+
+function setMode(mode) {
+  brush.mode = mode;
+  document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  rings.forEach(r => r.visible = false);
+}
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$("bColour").addEventListener("input", e => brush.paint = rgbToHsl16(e.target.value));
+
+const KEYS = { v: "view", g: "grab", d: "draw", i: "inflate", s: "smooth", f: "flatten", p: "paint", e: "erase" };
+document.addEventListener("keydown", e => {
+  const el = document.activeElement;
+  if (el && /INPUT|SELECT|TEXTAREA/.test(el.tagName) && el.type !== "range" && el.type !== "checkbox") return;
+  const key = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && key === "z") { e.preventDefault(); e.shiftKey ? swapState(redoStack, undoStack) : swapState(undoStack, redoStack); return; }
+  if ((e.ctrlKey || e.metaKey) && key === "y") { e.preventDefault(); swapState(redoStack, undoStack); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (KEYS[key]) setMode(KEYS[key]);
+  if (key === "[" || key === "]") { const r = $("bRadius"); r.value = Number(r.value) + (key === "]" ? 4 : -4); }
+});
+
+// The brush outline (and its mirror twin).
+const rings = [0, 1].map(() => {
+  const r = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48),
+    new THREE.MeshBasicMaterial({ color: 0xf0c46b, side: THREE.DoubleSide, depthTest: false, transparent: true, opacity: 0.9 }));
+  r.renderOrder = 10; r.visible = false; scene.add(r); return r;
+});
+function showRing(r, point, normal) {
+  r.position.copy(point); r.lookAt(point.clone().add(normal)); r.scale.setScalar(Number($("bRadius").value)); r.visible = true;
+}
+
+/** Vertex neighbours of a model, for smoothing (worked out once per model). */
+const neighbourCache = new Map();
+function neighbours(id, m) {
+  if (neighbourCache.has(id)) return neighbourCache.get(id);
+  const nb = Array.from({ length: m.vx.length }, () => new Set());
+  for (let f = 0; f < m.fa.length; f++) {
+    const a = m.fa[f], b = m.fb[f], c = m.fc[f];
+    nb[a].add(b); nb[a].add(c); nb[b].add(a); nb[b].add(c); nb[c].add(a); nb[c].add(b);
+  }
+  const out = nb.map(x => [...x]); neighbourCache.set(id, out); return out;
+}
+
+function rayAt(e) {
+  const r = canvas.getBoundingClientRect();
+  mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+}
+function hitAt(e, only) {
+  rayAt(e);
+  const hit = ray.intersectObjects(only ? [only] : meshes)[0];
+  if (!hit) return null;
+  const normal = hit.face.normal.clone();
+  if (normal.dot(ray.ray.direction) > 0) normal.negate();   // faces are double sided: point at the camera
+  return { point: hit.point.clone(), normal, mesh: hit.object, face: hit.faceIndex };
+}
+
+/** World positions of every vertex of a part, as they are drawn now. */
+function worldVerts(p, m) {
+  const { vert } = placer(p), n = m.vx.length, w = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) w.set(vert(m, i), i * 3);
+  return w;
+}
+const falloff = (d, r) => { const t = d / r; return t >= 1 ? 0 : (1 - t*t) * (1 - t*t); };
+/** The brush's centres: where it touches, and its mirror across the body's middle when Mirror is on. */
+function centres(point, normal) {
+  const list = [{ c: point, n: normal, sx: 1 }];
+  if ($("bMirror").checked) list.push({ c: new THREE.Vector3(-point.x, point.y, point.z), n: new THREE.Vector3(-normal.x, normal.y, normal.z), sx: -1 });
+  return list;
+}
+function nudge(p, i, local) {
+  const mv = p.moves[i] || (p.moves[i] = [0, 0, 0]);
+  mv[0] += local[0]; mv[1] += local[1]; mv[2] += local[2];
+}
+
+function applyBrush(st, hit, e) {
+  const p = state.parts[st.pi], m = models.get(p.model), pl = placer(p);
+  const radius = Number($("bRadius").value), strength = Number($("bStrength").value) / 100;
+  const sign = e.shiftKey ? -1 : 1, mode = brush.mode;
+  const w = worldVerts(p, m), cs = centres(hit.point, hit.normal);
+  if (mode === "paint" || mode === "erase") {
+    for (const { c } of cs) {
+      for (let f = 0; f < m.fa.length; f++) {
+        const a = m.fa[f]*3, b = m.fb[f]*3, cc = m.fc[f]*3;
+        const d = Math.hypot((w[a]+w[b]+w[cc])/3 - c.x, (w[a+1]+w[b+1]+w[cc+1])/3 - c.y, (w[a+2]+w[b+2]+w[cc+2])/3 - c.z);
+        if (d > radius) continue;
+        if (mode === "paint") { if (sign > 0) p.paint[f] = brush.paint; else delete p.paint[f]; }
+        else { if (sign > 0) p.hide[f] = 1; else delete p.hide[f]; }
+      }
+    }
+    return;
+  }
+  const n = m.vx.length, step = strength * radius * 0.12;
+  // Each vertex takes the stronger of the two brush centres, so the middle isn't done twice.
+  const best = new Float32Array(n), which = new Int8Array(n).fill(-1);
+  cs.forEach(({ c }, ci) => {
+    for (let i = 0; i < n; i++) {
+      const f = falloff(Math.hypot(w[i*3] - c.x, w[i*3+1] - c.y, w[i*3+2] - c.z), radius);
+      if (f > best[i]) { best[i] = f; which[i] = ci; }
+    }
+  });
+  let vn = null;
+  if (mode === "inflate") {
+    vn = new Float32Array(n * 3);
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
+    for (let f = 0; f < m.fa.length; f++) {
+      if (p.hide[f]) continue;
+      const ia = m.fa[f], ib = m.fb[f], ic = m.fc[f];
+      A.fromArray(w, ia*3); B.fromArray(w, ib*3); C.fromArray(w, ic*3);
+      const nrm = B.sub(A).cross(C.sub(A));
+      for (const v of [ia, ib, ic]) { vn[v*3] += nrm.x; vn[v*3+1] += nrm.y; vn[v*3+2] += nrm.z; }
+    }
+  }
+  const nb = mode === "smooth" ? neighbours(p.model, m) : null;
+  for (let i = 0; i < n; i++) {
+    const f = best[i]; if (f <= 0) continue;
+    const nrm = cs[which[i]].n;
+    let d;
+    if (mode === "draw") d = [nrm.x * step * f * sign, nrm.y * step * f * sign, nrm.z * step * f * sign];
+    else if (mode === "inflate") {
+      const l = Math.hypot(vn[i*3], vn[i*3+1], vn[i*3+2]) || 1;
+      d = [vn[i*3]/l * step * f * sign, vn[i*3+1]/l * step * f * sign, vn[i*3+2]/l * step * f * sign];
+    } else if (mode === "smooth") {
+      const list = nb[i]; if (!list.length) continue;
+      let ax = 0, ay = 0, az = 0;
+      for (const j of list) { ax += w[j*3]; ay += w[j*3+1]; az += w[j*3+2]; }
+      const t = f * Math.min(1, strength * 0.9);
+      d = [(ax/list.length - w[i*3]) * t, (ay/list.length - w[i*3+1]) * t, (az/list.length - w[i*3+2]) * t];
+    } else if (mode === "flatten") {
+      // Flatten onto the plane where the stroke began (mirrored for the twin).
+      const pc = st.plane[which[i]];
+      const off = (w[i*3] - pc.c.x) * pc.n.x + (w[i*3+1] - pc.c.y) * pc.n.y + (w[i*3+2] - pc.c.z) * pc.n.z;
+      const t = f * Math.min(1, strength * 0.6);
+      d = [-pc.n.x * off * t, -pc.n.y * off * t, -pc.n.z * off * t];
+    } else continue;
+    nudge(p, i, pl.toLocal(d[0], d[1], d[2]));
+  }
+}
+
+// Grab: the touched area follows the mouse across a plane facing the camera.
+function startGrab(st, hit) {
+  const p = state.parts[st.pi], m = models.get(p.model), w = worldVerts(p, m), radius = Number($("bRadius").value);
+  const picked = new Map();
+  centres(hit.point, hit.normal).forEach(({ c, sx }) => {
+    for (let i = 0; i < m.vx.length; i++) {
+      const f = falloff(Math.hypot(w[i*3] - c.x, w[i*3+1] - c.y, w[i*3+2] - c.z), radius);
+      if (f > 0 && f > (picked.get(i)?.f ?? 0)) picked.set(i, { i, f, sx, start: [...(p.moves[i] || [0, 0, 0])] });
+    }
+  });
+  st.grab = [...picked.values()];
+  st.plane3 = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), hit.point);
+  st.origin = hit.point.clone();
+}
+function moveGrab(st, e) {
+  rayAt(e);
+  const q = new THREE.Vector3(); if (!ray.ray.intersectPlane(st.plane3, q)) return;
+  const D = q.sub(st.origin), p = state.parts[st.pi], pl = placer(p);
+  for (const g of st.grab) {
+    const l = pl.toLocal(D.x * g.f * g.sx, D.y * g.f, D.z * g.f);
+    p.moves[g.i] = [g.start[0] + l[0], g.start[1] + l[1], g.start[2] + l[2]];
+  }
+}
+
+// Brush strokes take the left button before the orbit controls see it; a press off the model still rotates.
+canvas.parentElement.addEventListener("pointerdown", e => {
+  if (e.target !== canvas || e.button !== 0 || brush.mode === "view") return;
+  const hit = hitAt(e); if (!hit) return;
+  e.stopPropagation();
+  const pi = hit.mesh.userData.part, p = state.parts[pi];
+  if (brush.mode === "paint" && e.altKey) {
+    brush.paint = p.paint[hit.face] ?? colourOf(p, models.get(p.model).color[hit.face]);
+    $("bColour").value = hex(brush.paint); toast("Picked the paint colour"); return;
+  }
+  pushUndo(pi);
+  if (state.sel !== pi) { state.sel = pi; renderParts(); }
+  const st = { pi, mesh: hit.mesh, plane: centres(hit.point, hit.normal) };
+  brush.stroke = st;
+  canvas.setPointerCapture(e.pointerId);
+  if (brush.mode === "grab") startGrab(st, hit); else { applyBrush(st, hit, e); refreshPart(pi); }
+}, { capture: true });
+
+let pendingMove = null;
+canvas.addEventListener("pointermove", e => {
+  if (brush.mode === "view") return;
+  if (!pendingMove) requestAnimationFrame(() => {
+    const ev = pendingMove; pendingMove = null;
+    const st = brush.stroke;
+    if (st && brush.mode === "grab") { moveGrab(st, ev); refreshPart(st.pi); return; }
+    const hit = hitAt(ev, st?.mesh);
+    rings.forEach(r => r.visible = false);
+    if (!hit) return;
+    centres(hit.point, hit.normal).forEach((c, i) => showRing(rings[i], c.c, c.n));
+    if (st) { applyBrush(st, hit, ev); refreshPart(st.pi); }
+  });
+  pendingMove = e;
+});
+const endStroke = () => { brush.stroke = null; };
+canvas.addEventListener("pointerup", endStroke);
+canvas.addEventListener("pointercancel", endStroke);
+canvas.addEventListener("pointerleave", () => { if (!brush.stroke) rings.forEach(r => r.visible = false); });
+
+$("saveOverBtn").onclick = async () => {
+  const own = state.base?.packModels?.[0]; if (!own) return;
+  if (!confirm(`Overwrite ${own.name} with what you see now? (A backup is kept.)`)) return;
+  try {
+    const r = await api("/api/savemodel", { method: "POST", body: JSON.stringify({ model: own.id, recolour: state.recolour, parts: serialiseParts() }) });
+    models.delete(own.id); neighbourCache.delete(own.id);
+    await loadBase(state.base.id);
+    toast(`Saved over ${r.model} (${r.faces} faces). Backup: ${r.backup}. Stop the server, press \"Build into game\", then start the server again.`, 9000);
+  } catch (e) { toast("Save failed: " + e.message, 6000); }
+};
+
+// For scripted building and screenshots from the browser console.
+window.__npc = { state, models, getModel, rebuild, renderParts, loadBase, addPart, normalisePart, camera, controls, renderer, scene, grid, $ };
+resize();
+api("/api/npcs?q=man").then(list => {
+  const man = list.find(n => n.gameval === "man") || list[0];
+  if (man) loadBase(man.id);
+});
+document.addEventListener("click", e => {
+  for (const id of ["npcResults", "projectResults"])
+    if (!$(id).contains(e.target) && e.target !== $("npcSearch") && e.target !== $("openBtn")) $(id).innerHTML = "";
+});
+</script>
+</body>
+</html>

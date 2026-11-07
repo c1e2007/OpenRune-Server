@@ -1,0 +1,551 @@
+package org.rsmod.content.raids.toa.akkha
+
+import dev.openrune.rscm.RSCM.asRSCM
+import dev.openrune.rscm.RSCMType
+import dev.openrune.types.aconverted.SpotanimType
+import jakarta.inject.Inject
+import jakarta.inject.Singleton
+import java.util.IdentityHashMap
+import kotlin.random.Random
+import org.rsmod.api.bossbar.plugin.BossHpBarScript
+import org.rsmod.api.bosses.runtime.BossDeps
+import org.rsmod.api.bosses.runtime.startEncounter
+import org.rsmod.api.bosses.runtime.suppressAttacks
+import org.rsmod.api.npc.apPlayer2
+import org.rsmod.api.npc.interact.AiPlayerInteractions
+import org.rsmod.api.npc.opPlayer2
+import org.rsmod.api.player.hit.queueHit
+import org.rsmod.api.player.output.mes
+import org.rsmod.api.player.stat.hitpoints
+import org.rsmod.api.player.vars.boolVarBit
+import org.rsmod.content.raids.toa.ToaScaling
+import org.rsmod.content.raids.toa.ToaCoords
+import org.rsmod.content.raids.toa.ToaLayout
+import org.rsmod.content.raids.toa.ToaPath
+import org.rsmod.content.raids.toa.ToaRaid
+import org.rsmod.content.raids.toa.ToaRaids
+import org.rsmod.content.raids.toa.ToaRoom
+import org.rsmod.game.entity.Npc
+import org.rsmod.game.entity.Player
+import org.rsmod.game.hit.HitType
+import org.rsmod.game.region.Region
+import org.rsmod.map.CoordGrid
+
+private var Player.protectFromMagic by boolVarBit("varbit.prayer_protectfrommagic")
+
+/**
+ * Akkha's arena: spawning, the quadrant mechanics (shadows, Memory Blast, trailing orbs), the final
+ * stand and completing the Path of Het. One [Fight] per raid, driven by a per-tick world queue.
+ *
+ * Quadrants are numbered SW=0, SE=1, NW=2, NE=3 with the live elements: ice SW, lightning SE, fire
+ * NW, shadow NE.
+ */
+@Singleton
+class AkkhaArena
+@Inject
+constructor(
+    private val deps: BossDeps,
+    private val raids: ToaRaids,
+    private val bossHpBar: BossHpBarScript,
+    private val aiPlayerInteractions: AiPlayerInteractions,
+) {
+    private class Orb(val npc: Npc, val armedAt: Int, val expiresAt: Int, val quadrant: Int)
+
+    private class UnstableOrb(val npc: Npc, val dx: Int, val dz: Int, var stepsLeft: Int)
+
+    private class Fight(val raid: ToaRaid, val region: Region) {
+        var boss: Npc? = null
+        var enrage: Npc? = null
+        val shadows = HashMap<Int, Npc>()
+        val shadowCharge = HashMap<Int, Int>()
+        val dispelled = HashSet<Int>()
+        val trailOrbs = mutableListOf<Orb>()
+        val unstableOrbs = mutableListOf<UnstableOrb>()
+        val lastCoords = HashMap<Long, CoordGrid>()
+        var trailingUntil = 0
+        var enrageHits = 0
+        var enrageQuadrant = 0
+        var finished = false
+    }
+
+    private val fights = IdentityHashMap<ToaRaid, Fight>()
+
+    /** Spawns Akkha the first time anyone in [raid] enters the arena. */
+    fun ensureStarted(player: Player, raid: ToaRaid) {
+        if (raid.akkhaStarted) {
+            fights[raid]?.let { fight -> openHpBar(player, fight) }
+            return
+        }
+        val region = raids.regionFor(player) ?: return
+        raid.akkhaStarted = true
+        val fight = Fight(raid, region)
+        fights[raid] = fight
+        raid.partySize = deps.playerList.count { raids.raidFor(it) === raid }.coerceAtLeast(1)
+
+        val boss = Npc(AkkhaSpecs.TYPES.first(), instance(fight, ToaCoords.AKKHA_SPAWN))
+        deps.npcRepo.add(boss, Int.MAX_VALUE)
+        raids.attachNpc(player, boss)
+        scale(fight, boss)
+        boss.vars[AkkhaVarns.STYLE] = AkkhaVarns.MELEE
+        boss.setHeadIcon(AkkhaSpecs.HEAD_ICON_SLOT, AkkhaSpecs.HEAD_ICON_GRAPHIC, AkkhaVarns.MELEE)
+        boss.anim("seq.npc_akkha_spawn_spear")
+        deps.startEncounter(boss, AkkhaSpecs.main)
+        fight.boss = boss
+        raid.akkha = boss
+        openHpBar(player, fight)
+        deps.worldQueues.add(SPAWN_DELAY) { engage(fight, boss) }
+        schedule(fight)
+    }
+
+    // --- Extensions called from the boss specs ---
+
+    fun spawnShadows(boss: Npc) {
+        val fight = fightFor(boss) ?: return
+        boss.vars[AkkhaVarns.IMMUNE] = 1
+        fight.dispelled.clear()
+        clearShadows(fight)
+        for ((quadrant, corner) in SHADOW_CORNERS.withIndex()) {
+            val shadow = Npc(AkkhaSpecs.SHADOW_TYPE, instance(fight, corner))
+            deps.npcRepo.add(shadow, Int.MAX_VALUE)
+            fighters(fight).firstOrNull()?.let { raids.attachNpc(it, shadow) }
+            scale(fight, shadow)
+            shadow.anim("seq.npc_akkha_spawn_spear")
+            fight.shadows[quadrant] = shadow
+            fight.shadowCharge[quadrant] = 0
+        }
+        broadcast(fight, "<col=a53fff>The shadows in the room are restored!</col>")
+    }
+
+    fun special(boss: Npc) {
+        val fight = fightFor(boss) ?: return
+        val memoryBlast = boss.vars[AkkhaVarns.SPECIAL] == 0
+        boss.vars[AkkhaVarns.SPECIAL] = if (memoryBlast) 1 else 0
+        if (memoryBlast) memoryBlast(fight, boss) else trailingOrbs(fight)
+    }
+
+    fun unstableOrbs(enrage: Npc) {
+        val fight = fightFor(enrage) ?: return
+        enrage.anim("seq.npc_akkha_attack_magic_spear")
+        val centre = enrage.coords.translate(1, 1)
+        val directions = DIRECTIONS.shuffled().take(UNSTABLE_ORBS_PER_VOLLEY)
+        for ((dx, dz) in directions) {
+            val orb = Npc("npc.akkha_enrage_orb", centre)
+            deps.npcRepo.add(orb, Int.MAX_VALUE)
+            fighters(fight).firstOrNull()?.let { raids.attachNpc(it, orb) }
+            fight.unstableOrbs += UnstableOrb(orb, dx, dz, UNSTABLE_ORB_RANGE)
+        }
+    }
+
+    // --- Deaths and hits, from Akkha's npc scripts ---
+
+    fun shadowDied(shadow: Npc) {
+        val fight = fights.values.firstOrNull { it.shadows.containsValue(shadow) } ?: return
+        val quadrant = fight.shadows.entries.first { it.value === shadow }.key
+        fight.shadows.remove(quadrant)
+        fight.dispelled += quadrant
+        delete(shadow)
+        broadcast(fight, "The ${ELEMENT_NAMES[quadrant]} shadow is dispelled. Lure Akkha into its quadrant.")
+    }
+
+    /** Akkha's health is depleted: he restores 20% and makes his final stand from a corner. */
+    fun bossDowned(boss: Npc) {
+        val fight = fightFor(boss) ?: return
+        clearShadows(fight)
+        clearTrailOrbs(fight)
+        delete(boss)
+        fight.boss = null
+        fight.enrageQuadrant = Random.nextInt(SHADOW_CORNERS.size)
+        val enrage = Npc(AkkhaSpecs.ENRAGE_TYPE, instance(fight, SHADOW_CORNERS[fight.enrageQuadrant]))
+        deps.npcRepo.add(enrage, Int.MAX_VALUE)
+        fighters(fight).firstOrNull()?.let { raids.attachNpc(it, enrage) }
+        scale(fight, enrage)
+        enrage.hitpoints = (enrage.baseHitpointsLvl * FINAL_STAND_FRACTION).toInt().coerceAtLeast(1)
+        enrage.anim("seq.npc_akkha_spawn_spear")
+        deps.startEncounter(enrage, AkkhaSpecs.enrage)
+        fight.enrage = enrage
+        fight.raid.akkha = enrage
+        for (player in fighters(fight)) {
+            bossHpBar.onOpen(player, enrage)
+        }
+        broadcast(fight, "<col=ef1020>Akkha merges with his shadow for a final stand!</col>")
+        deps.worldQueues.add(SPAWN_DELAY) { engage(fight, enrage, ranged = true) }
+    }
+
+    /** Counts landed hits on the final stand; enough of them push Akkha to another corner. */
+    fun enrageHit(enrage: Npc, damage: Int) {
+        val fight = fightFor(enrage) ?: return
+        if (damage <= 0) return
+        fight.enrageHits++
+        val needed = FINAL_STAND_HITS + (fighters(fight).size - 1).coerceAtLeast(0)
+        if (fight.enrageHits < needed) return
+        fight.enrageHits = 0
+        val next = (SHADOW_CORNERS.indices - fight.enrageQuadrant).random()
+        fight.enrageQuadrant = next
+        enrage.anim("seq.npc_akkha_teleport_disappear_spear")
+        deps.worldQueues.add(TELEPORT_TICKS) {
+            if (!enrage.isSlotAssigned) return@add
+            enrage.telejump(deps.collision, instance(fight, SHADOW_CORNERS[next]))
+            enrage.anim("seq.npc_akkha_teleport_appear_spear")
+        }
+    }
+
+    fun enrageDied(enrage: Npc) {
+        val fight = fightFor(enrage) ?: return
+        fight.finished = true
+        clearUnstableOrbs(fight)
+        enrage.anim("seq.npc_akkha_death_spear")
+        val players = fighters(fight)
+        deps.worldQueues.add(DEATH_TICKS) { delete(enrage) }
+        for (player in players) {
+            bossHpBar.onDeathClose(player)
+        }
+        fight.raid.completedPaths += ToaPath.Het
+        fight.raid.akkha = null
+        broadcast(fight, "<col=3fbf3f>Akkha has been defeated. The Path of Het has been completed!</col>")
+        broadcast(fight, "Leave through the arena exit to return to the Nexus.")
+        fights.remove(fight.raid)
+    }
+
+    // --- Tick loop ---
+
+    private fun schedule(fight: Fight) {
+        deps.worldQueues.add(1) { tick(fight) }
+    }
+
+    private fun tick(fight: Fight) {
+        if (fight.finished || fights[fight.raid] !== fight) return
+        val active = fight.boss ?: fight.enrage
+        if (active == null || !active.isSlotAssigned) {
+            // The raid ended (everyone left or died) and its instance npcs were cleaned up.
+            cleanup(fight)
+            return
+        }
+        val players = fighters(fight)
+        val now = deps.mapClock.cycle
+        fight.boss?.let { boss -> tickShadows(fight, boss, players) }
+        if (now < fight.trailingUntil) {
+            dropTrail(fight, players, now)
+        } else if (fight.trailingUntil != 0) {
+            fight.trailingUntil = 0
+            broadcast(fight, "<col=a53fff>The magical orbs stop materialising.</col>")
+        }
+        tickTrailOrbs(fight, players, now)
+        tickUnstableOrbs(fight, players)
+        for (player in players) {
+            fight.lastCoords[player.uuid ?: continue] = player.coords
+        }
+        schedule(fight)
+    }
+
+    private fun tickShadows(fight: Fight, boss: Npc, players: List<Player>) {
+        if (boss.vars[AkkhaVarns.IMMUNE] == 1) {
+            val bossQuadrant = quadrantOf(fight, boss.coords.translate(1, 1))
+            if (bossQuadrant != null && bossQuadrant in fight.dispelled) {
+                boss.vars[AkkhaVarns.IMMUNE] = 0
+                clearShadows(fight)
+                broadcast(fight, "Akkha is drawn into the dispelled shadow and becomes vulnerable!")
+            }
+        }
+        for ((quadrant, shadow) in fight.shadows.toList()) {
+            if (!shadow.isSlotAssigned) {
+                fight.shadows.remove(quadrant)
+                continue
+            }
+            val charge = (fight.shadowCharge[quadrant] ?: 0) + 1
+            if (charge < SHADOW_CHARGE_TICKS) {
+                fight.shadowCharge[quadrant] = charge
+                continue
+            }
+            fight.shadowCharge[quadrant] = 0
+            shadow.anim("seq.npc_akkha_attack_magic_02_spear")
+            for (player in players) {
+                if (quadrantOf(fight, player.coords) != quadrant) continue
+                elementalHit(fight, player, shadow, quadrant, SHADOW_SLAM_DAMAGE.random())
+            }
+        }
+    }
+
+    private fun memoryBlast(fight: Fight, boss: Npc) {
+        val order = mutableListOf(Random.nextInt(4))
+        while (order.size < MEMORY_BLAST_STEPS) {
+            order += ADJACENT.getValue(order.last()).random()
+        }
+        val total = MEMORY_SHOW_GAP * order.size + MEMORY_BURST_GAP * order.size + 2
+        deps.suppressAttacks(boss, total)
+        boss.anim("seq.npc_akkha_attack_magic_02_spear")
+        broadcast(fight, "<col=a53fff>Sections of the room start to glow...</col>")
+        for ((step, quadrant) in order.withIndex()) {
+            deps.worldQueues.add(MEMORY_SHOW_GAP * step + 1) { glow(fight, quadrant) }
+        }
+        val burstStart = MEMORY_SHOW_GAP * order.size + 2
+        for ((step, safe) in order.withIndex()) {
+            deps.worldQueues.add(burstStart + MEMORY_BURST_GAP * step) { burst(fight, boss, safe) }
+        }
+    }
+
+    private fun glow(fight: Fight, quadrant: Int) {
+        if (fight.finished) return
+        for (tile in quadrantMarkers(fight, quadrant)) {
+            deps.worldRepo.spotanimMap(spot(ELEMENT_SPOTANIMS[quadrant]), tile)
+        }
+    }
+
+    private fun burst(fight: Fight, boss: Npc, safe: Int) {
+        if (fight.finished || !boss.isSlotAssigned) return
+        for (quadrant in 0 until 4) {
+            if (quadrant == safe) continue
+            for (tile in quadrantMarkers(fight, quadrant)) {
+                deps.worldRepo.spotanimMap(spot(ELEMENT_SPOTANIMS[quadrant]), tile)
+            }
+        }
+        for (player in fighters(fight)) {
+            val quadrant = quadrantOf(fight, player.coords) ?: continue
+            if (quadrant == safe) continue
+            elementalHit(fight, player, boss, quadrant, MEMORY_BLAST_DAMAGE.random())
+        }
+    }
+
+    private fun trailingOrbs(fight: Fight) {
+        fight.boss?.anim("seq.npc_akkha_attack_magic_03_spear")
+        fight.trailingUntil = deps.mapClock.cycle + TRAILING_TICKS
+        broadcast(fight, "<col=a53fff>Magical orbs begin to materialise behind you!</col>")
+    }
+
+    private fun dropTrail(fight: Fight, players: List<Player>, now: Int) {
+        for (player in players) {
+            val previous = fight.lastCoords[player.uuid ?: continue] ?: continue
+            if (previous == player.coords) continue
+            if (fight.trailOrbs.any { it.npc.coords == previous }) continue
+            val quadrant = quadrantOf(fight, previous) ?: continue
+            val orb = Npc(TRAIL_ORBS[quadrant], previous)
+            deps.npcRepo.add(orb, Int.MAX_VALUE)
+            raids.attachNpc(player, orb)
+            fight.trailOrbs += Orb(orb, now + TRAIL_ORB_ARM_TICKS, now + TRAIL_ORB_LIFETIME, quadrant)
+        }
+    }
+
+    private fun tickTrailOrbs(fight: Fight, players: List<Player>, now: Int) {
+        val iterator = fight.trailOrbs.iterator()
+        while (iterator.hasNext()) {
+            val orb = iterator.next()
+            if (!orb.npc.isSlotAssigned || now >= orb.expiresAt) {
+                delete(orb.npc)
+                iterator.remove()
+                continue
+            }
+            if (now < orb.armedAt) continue
+            val victim = players.firstOrNull { it.coords == orb.npc.coords } ?: continue
+            deps.worldRepo.spotanimMap(spot(ELEMENT_SPOTANIMS[orb.quadrant]), orb.npc.coords)
+            elementalHit(fight, victim, orb.npc, orb.quadrant, TRAIL_ORB_DAMAGE.random())
+            delete(orb.npc)
+            iterator.remove()
+        }
+    }
+
+    private fun tickUnstableOrbs(fight: Fight, players: List<Player>) {
+        val iterator = fight.unstableOrbs.iterator()
+        while (iterator.hasNext()) {
+            val orb = iterator.next()
+            if (!orb.npc.isSlotAssigned || orb.stepsLeft <= 0) {
+                delete(orb.npc)
+                iterator.remove()
+                continue
+            }
+            val next = orb.npc.coords.translate(orb.dx, orb.dz)
+            if (quadrantOf(fight, next) == null) {
+                delete(orb.npc)
+                iterator.remove()
+                continue
+            }
+            orb.npc.teleport(deps.collision, next)
+            orb.stepsLeft--
+            val victim = players.firstOrNull { it.coords == next } ?: continue
+            deps.worldRepo.spotanimMap(spot("spotanim.akkha_enrage_orb_impact"), next)
+            var damage = UNSTABLE_ORB_DAMAGE.random()
+            if (victim.prayingMagic()) damage = damage * 3 / 4
+            victim.queueHit(hitSource(fight, orb.npc), 1, HitType.Typeless, damage.coerceAtMost(UNSTABLE_ORB_CAP), deps.playerHitModifier)
+            delete(orb.npc)
+            iterator.remove()
+        }
+    }
+
+    private fun elementalHit(fight: Fight, player: Player, source: Npc, quadrant: Int, damage: Int) {
+        if (player.hitpoints <= 0) return
+        player.spotanim(ELEMENT_SPOTANIMS[quadrant])
+        val attacker = hitSource(fight, source)
+        player.queueHit(attacker, 1, HitType.Typeless, damage, deps.playerHitModifier)
+        if (quadrant == FIRE) burn(player, attacker, BURN_HITS)
+    }
+
+    private fun burn(player: Player, source: Npc, remaining: Int) {
+        if (remaining <= 0) return
+        deps.worldQueues.add(BURN_INTERVAL) {
+            if (player.hitpoints <= 0 || !source.isSlotAssigned) return@add
+            player.queueHit(source, 1, HitType.Typeless, BURN_DAMAGE, deps.playerHitModifier)
+            burn(player, source, remaining - 1)
+        }
+    }
+
+    // --- Helpers ---
+
+    /**
+     * Hits are credited to Akkha rather than to short-lived orbs: an orb is deleted the moment it
+     * explodes, before its queued hit lands, and a hit from a removed npc has no valid source.
+     */
+    private fun hitSource(fight: Fight, fallback: Npc): Npc =
+        listOfNotNull(fight.boss, fight.enrage, fallback).firstOrNull { it.isSlotAssigned } ?: fallback
+
+    private fun engage(fight: Fight, npc: Npc, ranged: Boolean = false) {
+        if (!npc.isSlotAssigned) return
+        val target = fighters(fight).minByOrNull { it.coords.chebyshevDistance(npc.coords) } ?: return
+        if (ranged) {
+            npc.apRangeOverride = ENGAGE_RANGE
+            npc.apRequiresLineOfSight = false
+            npc.apPlayer2(target, aiPlayerInteractions)
+        } else {
+            npc.opPlayer2(target, aiPlayerInteractions)
+        }
+    }
+
+    private fun openHpBar(player: Player, fight: Fight) {
+        val npc = fight.boss ?: fight.enrage ?: return
+        bossHpBar.onOpen(player, npc)
+    }
+
+    private fun fightFor(npc: Npc): Fight? {
+        val raid = raids.raidFor(npc) ?: return fights.values.firstOrNull { it.boss === npc || it.enrage === npc }
+        return fights[raid]
+    }
+
+    /** Raid members standing inside the arena. */
+    private fun scale(fight: Fight, npc: Npc) {
+        ToaScaling.apply(npc, fight.raid.raidLevel, pathLevel = 0, partySize = fight.raid.partySize)
+    }
+
+    private fun fighters(fight: Fight): List<Player> =
+        deps.playerList.filter { player ->
+            raids.raidFor(player) === fight.raid && quadrantOf(fight, player.coords) != null
+        }
+
+    private fun quadrantOf(fight: Fight, coords: CoordGrid): Int? {
+        val static = ToaLayout.toStatic(fight.region, ToaRoom.Akkha, coords) ?: return null
+        if (static.x !in ToaCoords.ARENA_MIN_X..ToaCoords.ARENA_MAX_X) return null
+        if (static.z !in ToaCoords.ARENA_MIN_Z..ToaCoords.ARENA_MAX_Z) return null
+        val east = if (static.x >= ToaCoords.ARENA_SPLIT_X) 1 else 0
+        val north = if (static.z >= ToaCoords.ARENA_SPLIT_Z) 2 else 0
+        return east + north
+    }
+
+    private fun quadrantMarkers(fight: Fight, quadrant: Int): List<CoordGrid> {
+        val minX = if (quadrant and 1 == 1) ToaCoords.ARENA_SPLIT_X else ToaCoords.ARENA_MIN_X
+        val minZ = if (quadrant and 2 == 2) ToaCoords.ARENA_SPLIT_Z else ToaCoords.ARENA_MIN_Z
+        return MARKER_OFFSETS.map { (dx, dz) -> instance(fight, CoordGrid(minX + dx, minZ + dz, ToaCoords.ARENA_LEVEL)) }
+    }
+
+    private fun instance(fight: Fight, static: CoordGrid): CoordGrid =
+        ToaLayout.toInstance(fight.region, ToaRoom.Akkha, static)
+
+    private fun broadcast(fight: Fight, text: String) {
+        for (player in fighters(fight)) {
+            player.mes(text)
+        }
+    }
+
+    private fun clearShadows(fight: Fight) {
+        fight.shadows.values.forEach(::delete)
+        fight.shadows.clear()
+        fight.shadowCharge.clear()
+    }
+
+    private fun clearTrailOrbs(fight: Fight) {
+        fight.trailOrbs.forEach { delete(it.npc) }
+        fight.trailOrbs.clear()
+        fight.trailingUntil = 0
+    }
+
+    private fun clearUnstableOrbs(fight: Fight) {
+        fight.unstableOrbs.forEach { delete(it.npc) }
+        fight.unstableOrbs.clear()
+    }
+
+    private fun cleanup(fight: Fight) {
+        clearShadows(fight)
+        clearTrailOrbs(fight)
+        clearUnstableOrbs(fight)
+        fights.remove(fight.raid)
+    }
+
+    private fun delete(npc: Npc) {
+        if (npc.isSlotAssigned) deps.npcRepo.del(npc, Int.MAX_VALUE)
+    }
+
+    private fun spot(name: String): SpotanimType = SpotanimType(name.asRSCM(RSCMType.SPOTANIM))
+
+    private fun Player.prayingMagic(): Boolean = protectFromMagic
+
+    private companion object {
+        const val SPAWN_DELAY = 4
+        const val TELEPORT_TICKS = 2
+        const val DEATH_TICKS = 4
+        const val ENGAGE_RANGE = 15
+
+        const val ICE = 0
+        const val FIRE = 2
+
+        // South-west tiles of each corner's 3x3 shadow: SW, SE, NW, NE.
+        val SHADOW_CORNERS =
+            listOf(
+                CoordGrid(3674, 5401, 1),
+                CoordGrid(3685, 5401, 1),
+                CoordGrid(3674, 5412, 1),
+                CoordGrid(3685, 5412, 1),
+            )
+
+        val ADJACENT = mapOf(0 to listOf(1, 2), 1 to listOf(0, 3), 2 to listOf(0, 3), 3 to listOf(1, 2))
+
+        val ELEMENT_NAMES = listOf("ice", "lightning", "fire", "shadow")
+        val ELEMENT_SPOTANIMS =
+            listOf(
+                "spotanim.akkha_freeze",
+                "spotanim.akkha_lightning",
+                "spotanim.akkha_burn",
+                "spotanim.akkha_darkness",
+            )
+        val TRAIL_ORBS =
+            listOf(
+                "npc.akkha_trail_orb_freeze",
+                "npc.akkha_trail_orb_lightning",
+                "npc.akkha_trail_orb_burn",
+                "npc.akkha_trail_orb_darkness",
+            )
+
+        val MARKER_OFFSETS = listOf(3 to 3, 7 to 3, 3 to 7, 7 to 7, 5 to 5)
+        // Unstable orbs travel diagonally, one tile per tick (live recording).
+        val DIRECTIONS = listOf(1 to 1, -1 to -1, 1 to -1, -1 to 1)
+
+        const val SHADOW_CHARGE_TICKS = 40
+        val SHADOW_SLAM_DAMAGE = 10..20
+
+        const val MEMORY_BLAST_STEPS = 4
+        const val MEMORY_SHOW_GAP = 2
+        const val MEMORY_BURST_GAP = 4
+        val MEMORY_BLAST_DAMAGE = 20..35
+
+        const val TRAILING_TICKS = 12
+        const val TRAIL_ORB_ARM_TICKS = 2
+        const val TRAIL_ORB_LIFETIME = 16
+        val TRAIL_ORB_DAMAGE = 10..20
+
+        const val UNSTABLE_ORBS_PER_VOLLEY = 4
+        const val UNSTABLE_ORB_RANGE = 16
+        val UNSTABLE_ORB_DAMAGE = 10..30
+        const val UNSTABLE_ORB_CAP = 25
+
+        const val BURN_HITS = 3
+        const val BURN_INTERVAL = 4
+        const val BURN_DAMAGE = 5
+
+        const val FINAL_STAND_FRACTION = 0.20
+        const val FINAL_STAND_HITS = 3
+    }
+}

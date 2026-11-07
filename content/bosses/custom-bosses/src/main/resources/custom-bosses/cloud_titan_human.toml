@@ -1,0 +1,39 @@
+# The Cloud Titan: a man's skeleton, scaled up. He replaces cloud_titan in the lair (TempestusCave.kt); the older
+# versions stay in this folder. Model: Temptus-Project/cloud-titan-human/hu_build.py bakes
+# pack/models/custom_npc_cloud_titan_human.dat at three times a man's size.
+# His fight lives in CloudTitanFight.kt, so this file has no [[attacks]]. Look, stats and anims are here.
+name = "Cloud Titan"
+examine = "Lord of Tempest Bay. The founders' song says he fell."
+looks_like = "npc.jungle_savage"
+custom_model = true
+scale = 115
+size = 4
+combat_level = 420
+
+[stats]
+hitpoints = 1500
+attack = 300
+strength = 300
+defence = 240
+magic = 300
+ranged = 300
+attack_rate = 5
+respawn_ticks = 50
+aggressive = true
+aggro_range = 16
+attack_range = 18
+
+[bonuses]
+stab = 140
+slash = 160
+crush = 90
+magic = 120
+ranged = 180
+attack_melee = 180
+attack_ranged = 180
+
+[anims]
+stand = "seq.human_ready"
+walk = "seq.human_walk_f"
+defend = "seq.human_blunt_block"
+death = "seq.titan_kneel"

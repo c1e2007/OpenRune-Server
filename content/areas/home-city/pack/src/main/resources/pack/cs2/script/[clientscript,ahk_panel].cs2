@@ -1,0 +1,24 @@
+// The selected swap's name, its swap item and the status line.
+[clientscript,ahk_panel](string $name, obj $trigger, string $triggertext, string $status)
+if_settext($name, ahk:pname);
+cc_deleteall(ahk:trigger);
+cc_create(ahk:trigger, ^iftype_rectangle, 0);
+cc_setposition(0, 0, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(0, 0, ^setsize_minus, ^setsize_minus);
+cc_setcolour(0x2b2318);
+cc_setfill(true);
+cc_create(ahk:trigger, ^iftype_rectangle, 1);
+cc_setposition(0, 0, ^setpos_abs_left, ^setpos_abs_top);
+cc_setsize(0, 0, ^setsize_minus, ^setsize_minus);
+cc_setcolour(0xff981f);
+cc_setfill(false);
+if ($trigger ! null) {
+    cc_create(ahk:trigger, ^iftype_graphic, 2);
+    cc_setposition(0, 1, ^setpos_abs_left, ^setpos_abs_top);
+    cc_setsize(36, 32, ^setsize_abs, ^setsize_abs);
+    cc_setgraphicshadow(0x333333);
+    cc_setoutline(1);
+    cc_setobject_nonum($trigger, 1);
+}
+if_settext($triggertext, ahk:ptrigger);
+if_settext($status, ahk:status);

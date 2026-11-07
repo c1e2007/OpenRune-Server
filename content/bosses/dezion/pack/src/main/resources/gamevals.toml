@@ -1,0 +1,80 @@
+[gamevals.models]
+sanctum_wall = 64200
+sanctum_wall_end = 64201
+sanctum_column = 64202
+sanctum_door = 64203
+sanctum_floor_a = 64204
+sanctum_floor_b = 64205
+sanctum_runner = 64206
+sanctum_runner_edge = 64207
+sanctum_medallion = 64208
+sanctum_sigil_0_0 = 64209
+sanctum_sigil_0_1 = 64210
+sanctum_sigil_0_2 = 64211
+sanctum_sigil_0_3 = 64212
+sanctum_sigil_1_0 = 64213
+sanctum_sigil_1_1 = 64214
+sanctum_sigil_1_2 = 64215
+sanctum_sigil_1_3 = 64216
+sanctum_sigil_2_0 = 64217
+sanctum_sigil_2_1 = 64218
+sanctum_sigil_2_2 = 64219
+sanctum_sigil_2_3 = 64220
+sanctum_sigil_3_0 = 64221
+sanctum_sigil_3_1 = 64222
+sanctum_sigil_3_2 = 64223
+sanctum_sigil_3_3 = 64224
+
+deathplate_helm_m = 64300
+deathplate_helm_f = 64301
+deathplate_body_m = 64302
+deathplate_body_f = 64303
+deathplate_legs_m = 64304
+deathplate_legs_f = 64305
+weapon_xx = 64306
+weapon_xx_axeless = 64307
+deathplate_helm_inv = 64308
+deathplate_body_inv = 64309
+deathplate_legs_inv = 64310
+weapon_xx_inv = 64311
+weapon_xx_dezion_bow = 64312
+weapon_xx_dezion_axe = 64313
+admin_sword = 64314
+admin_sword_inv = 64315
+
+[gamevals.loc]
+sanctum_wall = 64500
+sanctum_column = 64501
+sanctum_door_l = 64502
+sanctum_door_r = 64503
+sanctum_floor_a = 64504
+sanctum_floor_b = 64505
+sanctum_runner = 64506
+sanctum_runner_edge = 64507
+sanctum_medallion = 64508
+sanctum_sigil_0_0 = 64509
+sanctum_sigil_0_1 = 64510
+sanctum_sigil_0_2 = 64511
+sanctum_sigil_0_3 = 64512
+sanctum_sigil_1_0 = 64513
+sanctum_sigil_1_1 = 64514
+sanctum_sigil_1_2 = 64515
+sanctum_sigil_1_3 = 64516
+sanctum_sigil_2_0 = 64517
+sanctum_sigil_2_1 = 64518
+sanctum_sigil_2_2 = 64519
+sanctum_sigil_2_3 = 64520
+sanctum_sigil_3_0 = 64521
+sanctum_sigil_3_1 = 64522
+sanctum_sigil_3_2 = 64523
+sanctum_sigil_3_3 = 64524
+
+# Deathplate set and Weapon XX (models from tools/npc-editor DeathplateModels). Ids step by two:
+# each item's noted copy is placed at id + 1. Worn ids must stay at or below 63487.
+[gamevals.obj]
+deathplate_helm = 62900
+deathplate_platebody = 62902
+deathplate_platelegs = 62904
+weapon_xx = 62906
+weapon_xx_axe = 62908
+admin_sword = 62910

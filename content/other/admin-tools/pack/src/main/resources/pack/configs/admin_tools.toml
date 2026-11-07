@@ -1,0 +1,12 @@
+# Inventory options for the admin tools (AdminBankChest.kt, AdminFlask.kt). The rotten potato keeps
+# its own options. Each entry inherits itself so everything else about the item stays as it is.
+
+[[item]]
+id = "obj.pattern_fruit_blast_dummy"
+inherit = "obj.pattern_fruit_blast_dummy"
+interfaceOptions = ["Open", "null", "null", "null", "Drop"]
+
+[[item]]
+id = "obj.doti_flask"
+inherit = "obj.doti_flask"
+interfaceOptions = ["Drink", "null", "null", "null", "Drop"]

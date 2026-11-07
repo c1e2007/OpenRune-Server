@@ -1,0 +1,66 @@
+# Look baked by `gradlew :tools:npc-editor:cloudTitan` into pack/models/custom_npc_cloud_titan.dat:
+# Obor's body on his own giant skeleton, in the museum's Cloud Titan armour; scale makes him huge.
+# Size 4: he fills his 4x4 alcove in the north wall of his cave.
+# Fight design: Temptus-Project/notes/cloud-titan-boss.md. Everything below can be edited here.
+# See ashen_warden.toml for every field.
+name = "Cloud Titan"
+examine = "Lord of Tempest Bay. The founders' song says he fell."
+looks_like = "npc.hillgiant_boss"
+custom_model = true
+scale = 240
+size = 4
+combat_level = 420
+# Part 1 of the fight: chained to the floor, he only fights at range. Both attacks land on you
+# wherever you stand (no dodging); the right protection prayer blocks them.
+start_attacks = ["falling rubble", "lightning"]
+
+[stats]
+hitpoints = 1500
+attack = 210
+strength = 210
+defence = 210
+magic = 230
+ranged = 230
+attack_rate = 5
+respawn_ticks = 50
+aggressive = false
+# He never walks: he turns to face you and fights from where he stands.
+stationary = true
+
+# Obor's own giant animations: the model is built on Obor's skeleton, so they fit him exactly.
+# He never walks, and the walk anim is also what he plays turning on the spot: keep him standing.
+[anims]
+stand = "seq.giant_update_basic_ready"
+walk = "seq.giant_update_basic_ready"
+defend = "seq.giant_update_basic_defend"
+death = "seq.giant_update_basic_death"
+
+[[attacks]]
+name = "boulder club"
+style = "melee"
+max_hit = 42
+anim = "seq.giant_update_basic_attack"
+
+# Ranged: he stomps and a rock shakes loose from the cave roof onto you.
+# The stomp is the player stamp (794) converted to his skeleton in the boss preview.
+[[attacks]]
+name = "falling rubble"
+style = "ranged"
+max_hit = 32
+anim = "seq.titan_stomp"
+target_spotanim = "spotanim.rockfall"
+target_spotanim_delay = 15
+hit_delay = 2
+
+# Magic: he raises his club to the sky (horror_preach_zaros, 7155, frames 13-30, converted), it
+# charges with storm light, and lightning strikes you.
+[[attacks]]
+name = "lightning"
+style = "magic"
+max_hit = 36
+anim = "seq.titan_lightning_cast"
+cast_spotanim = "spotanim.bcs_akh_lightning_cast"
+cast_height = 600
+target_spotanim = "spotanim.wardens_lightning"
+target_spotanim_delay = 75
+hit_delay = 3

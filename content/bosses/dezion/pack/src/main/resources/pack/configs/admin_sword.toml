@@ -1,0 +1,36 @@
+# The admin joke sword. Every hit deals the target's remaining hitpoints (AdminSword.kt), so it
+# one-hits anything; the stats below just make the equipment screen match.
+# Model from `gradlew :tools:npc-editor:deathplateModels`. Spawn with ::item admin_sword.
+
+[[item]]
+id = "obj.admin_sword"
+inherit = "obj.giants_foundry_colossal_blade"
+name = "Admin's pride"
+examine = "Compensating for something? It works, though."
+inventoryModel = "models.admin_sword_inv"
+maleModel0 = "models.admin_sword"
+femaleModel0 = "models.admin_sword"
+zoom2d = 1400
+xan2d = 1750
+yan2d = 1
+zan2d = 300
+xOffset2d = 1
+yOffset2d = 1
+weight = 1000
+tradeable = false
+[item.params]
+"param.attack_stab" = 9999
+"param.attack_slash" = 9999
+"param.attack_crush" = 9999
+"param.attack_magic" = 9999
+"param.attack_ranged" = 9999
+"param.defence_stab" = 9999
+"param.defence_slash" = 9999
+"param.defence_crush" = 9999
+"param.defence_magic" = 9999
+"param.defence_ranged" = 9999
+"param.melee_strength" = 9999
+"param.ranged_strength" = 9999
+"param.magic_damage" = 999
+"param.item_prayer_bonus" = 999
+"param.attackrate" = 1

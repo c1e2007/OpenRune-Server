@@ -1,0 +1,12 @@
+// The AGS window's frame, panels and buttons, and your inventory (kept live while it's open).
+[clientscript,ahk_init](component $border, component $presetbg, component $invbg, component $panelbg)
+~stoneborder($border, "AGS - Auto Gear Swap", 0);
+~boss_portal_frame($presetbg);
+~boss_portal_frame($invbg);
+~boss_portal_frame($panelbg);
+~button_setup(null, ahk:rename, "Rename");
+~button_setup(null, ahk:equipnow, "Equip now");
+~button_setup(null, ahk:addworn, "Add worn gear");
+~button_setup(null, ahk:clearswap, "Clear swap");
+~ahk_inv_draw(ahk:invgrid);
+if_setoninvtransmit("ahk_inv(ahk:invgrid){inv}", ahk:invgrid);

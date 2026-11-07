@@ -1,0 +1,12 @@
+# Demonic Brutus (fought from the abyssal potato on the plaza table; content/bosses/brutus). His
+# wiki stats, with both phases in one bar: 750 for the first, 487 more once he "heals" into the
+# second (Brutus.DEMONIC_HITPOINTS / DEMONIC_PHASE_TWO_HP).
+[[npc]]
+id = "npc.cowboss_hardmode"
+inherit = "npc.cowboss_hardmode"
+hitpoints = 1237
+attack = 380
+strength = 418
+defence = 200
+magic = 272
+ranged = 1
