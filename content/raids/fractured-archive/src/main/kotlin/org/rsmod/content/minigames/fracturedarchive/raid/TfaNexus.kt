@@ -30,7 +30,7 @@ internal object TfaNexus {
     val SECTIONS =
         mapOf(
             1 to Section(5584, west = null, east = "BORK"),
-            2 to Section(5597, west = null, east = "DREADNOTH"),
+            2 to Section(5597, west = "DREADNOTH", east = "DREADNOTH"),
             3 to Section(5610, west = null, east = null),
         )
 
@@ -82,6 +82,14 @@ internal class HubRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) {
     private var ocellusDoor: LocInfo? = null
 
     override fun onBuild() = refresh()
+
+    override fun clearHazards() {
+        for (placed in doors.values) placed.values.forEach { removeLoc(it) }
+        doors.clear()
+        ocellusDoor?.let { removeLoc(it) }
+        ocellusDoor = null
+        built = -1
+    }
 
     /** The doors as they stand for the sections beaten so far (rebuilt after each boss). */
     fun refresh() {

@@ -16,6 +16,7 @@ import org.rsmod.api.script.onOpLoc2
 import org.rsmod.api.script.onOpNpc1
 import org.rsmod.api.script.onOpNpc2
 import org.rsmod.api.script.onPlayerLogin
+import org.rsmod.api.script.onPlayerLogout
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.PlayerList
 import org.rsmod.game.entity.player.PlayerUid
@@ -45,7 +46,20 @@ constructor(
         // The shortcut is a While Guthix Sleeps reward on live; here it's open to everyone.
         onPlayerLogin { if (player.shortcutUnlocked == 0) player.shortcutUnlocked = 1 }
         // The Guardian waits in the Archive before the party arrives.
-        raids.onCreated = { guardianRoom(it) }
+        TfaExtensionHandlers.registerAll(deps.extensionRegistry, deps.collision)
+
+        raids.onEntered = { raid, enteringPlayer ->
+            val room = room(raid, GUARDIAN)
+            raid.setRoom(enteringPlayer, GUARDIAN)
+            room.onPlayerEnter(enteringPlayer)
+        }
+
+        onPlayerLogout {
+            val raid = raids.raidFor(player) ?: return@onPlayerLogout
+            val room = raid.rooms[raid.roomKeyOf(player)]
+            room?.onPlayerLeave(player)
+            TfaCameraHandler.restore(player)
+        }
 
         for (cavity in listOf("loc.luc2_raid_entry_multi", "loc.luc2_raid_entry_open")) {
             onOpLoc1(cavity) { crawlIn() }
@@ -153,17 +167,21 @@ constructor(
                     "DREADNOTH" -> DreadnothRoom(raid, deps)
                     else -> error("No room $key")
                 }
-            room.also { it.build() }
+            room
         }
 
     /** Moves [player] into [key]'s room, at its arrival or [tile] (real map). */
     private fun ProtectedAccess.moveTo(raid: TfaRaid, key: String, tile: CoordGrid? = null) {
+        val prevKey = raid.roomKeyOf(player)
+        if (prevKey != key) {
+            raid.rooms[prevKey]?.onPlayerLeave(player)
+        }
         val room = room(raid, key)
         if (room is HubRoom) room.refresh()
         val static = tile ?: room.arrival ?: return
         raid.setRoom(player, key)
         telejump(raid.toInstance(static), TeleportType.Exempt)
-        room.onArrive(player)
+        room.onPlayerEnter(player)
     }
 
     /** A section door: the party's side for that section, then into its boss's room. */

@@ -58,7 +58,9 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
 
     private var phase = Phase.Inert
     lateinit var guardian: Npc
+
         private set
+    override val bossNpc: Npc? get() = if (::guardian.isInitialized) guardian else null
     private val batteries = ArrayList<Npc>()
     private val brokenBatteries = HashSet<Npc>()
     private val mushrooms = ArrayList<Mushroom>()
@@ -151,7 +153,29 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         nextEnrageSpecial = now + if (first) 4 else ATTACK
     }
 
-    override fun tick() {
+    override fun clearHazards() {
+        for (mush in mushrooms) removeLoc(mush.loc)
+        mushrooms.clear()
+        for (vine in vines) despawn(vine)
+        vines.clear()
+        brokenBatteries.clear()
+        batteries.clear()
+        landings = 0
+        enraged = false
+        final = false
+        batteriesBroken = 0
+        attacks = 0
+        nextAttack = 0
+        nextSwoop = 0
+        nextEnrageSpecial = 0
+        thirdsLeft = 2
+        takingOff = false
+        barValue = -1
+        nextIdleGraphic = 0
+        phase = Phase.Inert
+    }
+
+    override fun tick(token: RoomLifecycle.Active) {
         if (phase == Phase.Inert && now >= nextIdleGraphic) {
             nextIdleGraphic = now + IDLE_GRAPHIC
             guardian.spotanim(SPOT_IDLE)

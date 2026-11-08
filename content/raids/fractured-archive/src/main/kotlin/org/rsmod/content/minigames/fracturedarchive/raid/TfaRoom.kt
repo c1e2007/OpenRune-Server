@@ -6,6 +6,7 @@ import dev.openrune.types.aconverted.SpotanimType
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import net.rsprot.protocol.game.outgoing.sound.MidiSongV2
+import org.rsmod.api.bosses.runtime.BossExtensionRegistry
 import org.rsmod.api.bossbar.plugin.BossHpBarScript
 import org.rsmod.api.npc.hit.modifier.NpcHitModifier
 import org.rsmod.api.npc.hit.queueHit
@@ -48,13 +49,26 @@ constructor(
     val playerHitModifier: PlayerHitModifier,
     val npcHitModifier: NpcHitModifier,
     val bossBar: BossHpBarScript,
+    val extensionRegistry: BossExtensionRegistry,
 )
 
 /**
  * A room of the raid: its challenge, NPCs and locs. Rooms work in the real map's coordinates
  * ([TfaRaid.toInstance] places them in the raid's copy) and are driven by [tick], every tick.
  */
+/**
+ * Room lifecycle state enforcing dormancy contract at compile time:
+ * a dormant room has no NPCs, no locs, and cannot be ticked.
+ */
+sealed class RoomLifecycle {
+    data object Dormant : RoomLifecycle()
+    class Active internal constructor(var activeTick: Int = 0) : RoomLifecycle()
+    data object Completed : RoomLifecycle()
+}
+
 internal abstract class TfaRoom(val raid: TfaRaid, val deps: TfaDeps) {
+    var lifecycle: RoomLifecycle = RoomLifecycle.Dormant
+        private set
     abstract val key: String
     abstract val name: String
 
@@ -78,6 +92,7 @@ internal abstract class TfaRoom(val raid: TfaRaid, val deps: TfaDeps) {
 
     /** The Nexus section this room's boss belongs to (0: none). */
     open val section: Int = 0
+    open val bossNpc: Npc? get() = null
 
     private var startScheduled = false
     var navigatorNpc: Npc? = null
@@ -117,7 +132,116 @@ internal abstract class TfaRoom(val raid: TfaRaid, val deps: TfaDeps) {
 
     protected open fun onComplete() {}
 
-    open fun tick() {}
+    /** Subclasses clean up custom room hazards (mushrooms, vines, oil, etc.). */
+    protected open fun clearHazards() {}
+
+    /** Rebuilds initial room contents on reset. Defaults to [onBuild]. */
+    protected open fun onReset() {
+        onBuild()
+    }
+
+    protected open fun onDeactivate() {}
+
+    /**
+     * Deterministically resets the room: clears hazards, closes health bars, restores camera,
+     * despawns Navigator, cancels pending exact moves, despawns NPCs, removes locs, resets stage,
+     * and calls [onReset] to rebuild fresh contents.
+     */
+    fun closeBossBar(player: Player) {
+        val b = bossNpc ?: return
+        deps.bossBar.onClose(player, b)
+    }
+
+    fun closeBossBars() {
+        val b = bossNpc ?: return
+        for (player in roomPlayers()) {
+            deps.bossBar.onClose(player, b)
+        }
+    }
+
+    fun reset() {
+        clearHazards()
+        closeBossBars()
+        for (player in roomPlayers()) {
+            TfaCameraHandler.restore(player)
+        }
+        navigatorNpc?.let {
+            despawn(it)
+            navigatorNpc = null
+        }
+        for (npc in npcs.toList()) {
+            npc.pendingExactMove = null
+            despawn(npc)
+        }
+        for (loc in locs.toList()) {
+            removeLoc(loc)
+        }
+        stage = Stage.Idle
+        startScheduled = false
+        startCycle = 0
+        onReset()
+    }
+
+    /**
+     * Called when a player enters the room. Activates if dormant and deterministically
+     * resets state if not completed.
+     */
+    open fun onPlayerEnter(player: Player) {
+        if (isCompleted) {
+            onArrive(player)
+            return
+        }
+        val wasDormant = lifecycle is RoomLifecycle.Dormant
+        if (wasDormant) {
+            size = maxOf(2, raid.partySize)
+            lifecycle = RoomLifecycle.Active()
+            reset()
+        }
+        onArrive(player)
+    }
+
+    /**
+     * Called when a player leaves the room. If no players remain and the room is not completed,
+     * deactivates the room and tears down its contents.
+     */
+    open fun onPlayerLeave(player: Player) {
+        closeBossBar(player)
+        TfaCameraHandler.restore(player)
+        if (isCompleted) return
+        if (roomPlayers().none { it != player }) {
+            deactivate()
+        }
+    }
+
+    /**
+     * Deactivates the room, returning it to dormant state and tearing down its contents.
+     */
+    fun deactivate() {
+        if (lifecycle is RoomLifecycle.Active) {
+            clearHazards()
+            for (player in roomPlayers()) {
+                closeBossBar(player)
+                TfaCameraHandler.restore(player)
+            }
+            navigatorNpc?.let {
+                despawn(it)
+                navigatorNpc = null
+            }
+            for (npc in npcs.toList()) {
+                npc.pendingExactMove = null
+                despawn(npc)
+            }
+            for (loc in locs.toList()) {
+                removeLoc(loc)
+            }
+            stage = Stage.Idle
+            startScheduled = false
+            onDeactivate()
+            lifecycle = RoomLifecycle.Dormant
+        }
+    }
+
+    open fun tick(token: RoomLifecycle.Active) {}
 
     /** Whether [npc] is one of this room's. */
     fun owns(npc: Npc): Boolean = npc in npcs
@@ -144,11 +268,14 @@ internal abstract class TfaRoom(val raid: TfaRaid, val deps: TfaDeps) {
     fun complete() {
         if (stage != Stage.Started) return
         stage = Stage.Completed
+        lifecycle = RoomLifecycle.Completed
         val duration = formatTime(now - startCycle)
         val total = formatTime(now - raid.startCycle)
         for (player in roomPlayers()) {
             player.mes("Challenge complete: $name. Duration: <col=ef1020>$duration</col>. Total: <col=ef1020>$total</col>")
             player.statHeal("stat.hitpoints", HEAL_ALL, 100)
+            closeBossBar(player)
+            TfaCameraHandler.restore(player)
         }
         if (section > 0) raid.section = maxOf(raid.section, section)
         navigator?.let { tile -> later(NAVIGATOR_DELAY) { navigatorNpc = spawn(NAVIGATOR, tile) } }
@@ -158,7 +285,16 @@ internal abstract class TfaRoom(val raid: TfaRaid, val deps: TfaDeps) {
     fun destroy() {
         if (destroyed) return
         destroyed = true
-        for (npc in npcs.toList()) despawn(npc)
+        lifecycle = RoomLifecycle.Dormant
+        clearHazards()
+        closeBossBars()
+        for (player in roomPlayers()) {
+            TfaCameraHandler.restore(player)
+        }
+        for (npc in npcs.toList()) {
+            npc.pendingExactMove = null
+            despawn(npc)
+        }
         for (loc in locs.toList()) removeLoc(loc)
     }
 

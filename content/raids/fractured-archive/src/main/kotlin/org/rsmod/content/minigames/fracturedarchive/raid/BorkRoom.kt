@@ -45,9 +45,13 @@ internal class BorkRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) {
     override val navigator = CoordGrid(4184, 5599, 0)
 
     lateinit var bork: Npc
+
         private set
+
+    override val bossNpc: Npc? get() = if (::bork.isInitialized) bork else null
     lateinit var smork: Npc
         private set
+
     private val oil = HashMap<CoordGrid, LocInfo>()
     private val burns = HashMap<Player, Int>()
     private var tempo = 0
@@ -81,7 +85,23 @@ internal class BorkRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) {
         smorkCycle(FIRST_VOLLEY, first = true)
     }
 
-    override fun tick() {
+    override fun clearHazards() {
+        for (loc in oil.values.toList()) removeLoc(loc)
+        oil.clear()
+        burns.clear()
+        tempo = 0
+        stunned = false
+        stomping = false
+        borkDead = false
+        smorkDead = false
+        target = null
+        nextGong = 0
+        nextBurn = 0
+        stompSide = 0
+        barValue = -1
+    }
+
+    override fun tick(token: RoomLifecycle.Active) {
         if (!isStarted) return
         for (npc in listOf(bork, smork)) if (npc.mode != null) npc.noneMode()
         burnOil()

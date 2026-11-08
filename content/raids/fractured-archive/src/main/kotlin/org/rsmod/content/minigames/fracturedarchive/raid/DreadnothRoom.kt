@@ -45,7 +45,9 @@ internal class DreadnothRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps)
     private class Jelly(val npc: Npc, var awakeAt: Int, var nextHit: Int = 0, var dying: Boolean = false)
 
     lateinit var boss: Npc
+
         private set
+    override val bossNpc: Npc? get() = if (::boss.isInitialized) boss else null
     private val spawning = ArrayList<CoordGrid>()
     private val tiles = HashMap<CoordGrid, LocInfo>()
     private val jellies = ArrayList<Jelly>()
@@ -71,7 +73,24 @@ internal class DreadnothRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps)
         nextMelee = now + MELEE
     }
 
-    override fun tick() {
+    override fun clearHazards() {
+        for (loc in tiles.values.toList()) removeLoc(loc)
+        tiles.clear()
+        for (jelly in jellies) despawn(jelly.npc)
+        jellies.clear()
+        spawning.clear()
+        wave = 0
+        phaseTwo = false
+        dead = false
+        split = false
+        chased = null
+        nextCrawl = 0
+        nextMelee = 0
+        nextJump = 0
+        barValue = -1
+    }
+
+    override fun tick(token: RoomLifecycle.Active) {
         if (!isStarted) return
         if (boss.mode != null) boss.noneMode()
         burn()

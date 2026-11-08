@@ -69,6 +69,7 @@ constructor(
 
     /** Builds a new raid's first room; set by [TfaScript]. Runs before anyone is moved in. */
     var onCreated: ((TfaRaid) -> Unit)? = null
+    var onEntered: ((TfaRaid, Player) -> Unit)? = null
     private var ticking = false
 
     val raids: Collection<TfaRaid>
@@ -144,6 +145,11 @@ constructor(
     /** Leaves the raid by its exit, back to the lobby. */
     suspend fun ProtectedAccess.leave(to: CoordGrid = TfaCoords.LEAVE) {
         val session = sessionFor(player) ?: return
+        val raid = active[session.id]
+        if (raid != null) {
+            raid.rooms[raid.roomKeyOf(player)]?.onPlayerLeave(player)
+        }
+        TfaCameraHandler.restore(player)
         withInstanceLeaveTransition(InstanceEnterTransition()) {
             manager.leave(player, session, clock.cycle)
             telejump(to, TeleportType.Exempt)
@@ -154,6 +160,10 @@ constructor(
         withInstanceEnterTransition(InstanceEnterTransition()) {
             telejump(enter, TeleportType.Exempt)
             manager.finalizeEntry(player, session, clock.cycle)
+        }
+        val raid = active[session.id]
+        if (raid != null) {
+            onEntered?.invoke(raid, player)
         }
     }
 
@@ -174,7 +184,11 @@ constructor(
                 continue
             }
             for (room in raid.rooms.values.toList()) {
-                runCatching { room.tick() }.onFailure { it.printStackTrace() }
+                val roomActive = room.lifecycle as? RoomLifecycle.Active ?: continue
+                runCatching {
+                    roomActive.activeTick++
+                    room.tick(roomActive)
+                }.onFailure { it.printStackTrace() }
             }
         }
         if (active.isEmpty()) {

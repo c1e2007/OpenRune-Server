@@ -5,6 +5,7 @@ plugins {
 dependencies {
     implementation(libs.rsprot.api)
     implementation(projects.api.bossHpBarPlugin)
+    implementation(projects.api.bosses)
     implementation(projects.api.combat.combatCommons)
     implementation(projects.api.combat.combatManager)
     implementation(projects.api.death)
