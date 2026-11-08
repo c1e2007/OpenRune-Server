@@ -1,0 +1,2055 @@
+{
+  "description": "The Fractured Archive (TFA) structured game data for Kotlin port",
+  "rewardTables": {
+    "rolls": 3,
+    "bonusChance": 51,
+    "bonusFactor": 5,
+    "uniqueChance": 0.04,
+    "uniques": [
+      {
+        "item": "rondache",
+        "id": 34719,
+        "symbol": "obj.rondache",
+        "name": "Guthixian rondache",
+        "weight": 30
+      },
+      {
+        "item": "zoryas_tome_uncharged",
+        "id": 34727,
+        "symbol": "obj.zoryas_tome_uncharged",
+        "name": "Zorya's tome (uncharged)",
+        "weight": 22
+      },
+      {
+        "item": "tfa_zeal_reward",
+        "id": 34679,
+        "symbol": "obj.tfa_zeal_reward",
+        "name": "Horn of Bran",
+        "weight": 22
+      },
+      {
+        "item": "ascension_crossbows",
+        "id": 34681,
+        "symbol": "obj.ascension_crossbows",
+        "name": "Ascension crossbows",
+        "weight": 16
+      },
+      {
+        "item": "obligator_uncharged",
+        "id": 34717,
+        "symbol": "obj.obligator_uncharged",
+        "name": "Obligator (uncharged)",
+        "weight": 10
+      }
+    ],
+    "standard": [
+      {
+        "item": "battlestaff",
+        "id": 1391,
+        "symbol": "obj.battlestaff",
+        "name": "Battlestaff",
+        "min": 34,
+        "max": 37,
+        "weight": 5
+      },
+      {
+        "item": "dragon_platelegs",
+        "id": 4087,
+        "symbol": "obj.dragon_platelegs",
+        "name": "Dragon platelegs",
+        "min": 1,
+        "max": 1,
+        "weight": 5
+      },
+      {
+        "item": "dragon_plateskirt",
+        "id": 4585,
+        "symbol": "obj.dragon_plateskirt",
+        "name": "Dragon plateskirt",
+        "min": 1,
+        "max": 1,
+        "weight": 5
+      },
+      {
+        "item": "rune_kiteshield",
+        "id": 1201,
+        "symbol": "obj.rune_kiteshield",
+        "name": "Rune kiteshield",
+        "min": 5,
+        "max": 7,
+        "weight": 5
+      },
+      {
+        "item": "naturerune",
+        "id": 561,
+        "symbol": "obj.naturerune",
+        "name": "Nature rune",
+        "min": 301,
+        "max": 385,
+        "weight": 5
+      },
+      {
+        "item": "astralrune",
+        "id": 9075,
+        "symbol": "obj.astralrune",
+        "name": "Astral rune",
+        "min": 301,
+        "max": 385,
+        "weight": 5
+      },
+      {
+        "item": "bloodrune",
+        "id": 565,
+        "symbol": "obj.bloodrune",
+        "name": "Blood rune",
+        "min": 301,
+        "max": 385,
+        "weight": 5
+      },
+      {
+        "item": "soulrune",
+        "id": 566,
+        "symbol": "obj.soulrune",
+        "name": "Soul rune",
+        "min": 301,
+        "max": 380,
+        "weight": 5
+      },
+      {
+        "item": "earthrune",
+        "id": 557,
+        "symbol": "obj.earthrune",
+        "name": "Earth rune",
+        "min": 3009,
+        "max": 3551,
+        "weight": 5
+      },
+      {
+        "item": "unidentified_harralander",
+        "id": 205,
+        "symbol": "obj.unidentified_harralander",
+        "name": "Grimy harralander",
+        "min": 60,
+        "max": 66,
+        "weight": 3
+      },
+      {
+        "item": "unidentified_ranarr",
+        "id": 207,
+        "symbol": "obj.unidentified_ranarr",
+        "name": "Grimy ranarr weed",
+        "min": 18,
+        "max": 20,
+        "weight": 3
+      },
+      {
+        "item": "unidentified_toadflax",
+        "id": 3049,
+        "symbol": "obj.unidentified_toadflax",
+        "name": "Grimy toadflax",
+        "min": 24,
+        "max": 28,
+        "weight": 3
+      },
+      {
+        "item": "snapdragon_seed",
+        "id": 5300,
+        "symbol": "obj.snapdragon_seed",
+        "name": "Snapdragon seed",
+        "min": 3,
+        "max": 4,
+        "weight": 3
+      },
+      {
+        "item": "kwuarm_seed",
+        "id": 5299,
+        "symbol": "obj.kwuarm_seed",
+        "name": "Kwuarm seed",
+        "min": 7,
+        "max": 8,
+        "weight": 3
+      },
+      {
+        "item": "snape_grass_seed",
+        "id": 22879,
+        "symbol": "obj.snape_grass_seed",
+        "name": "Snape grass seed",
+        "min": 7,
+        "max": 8,
+        "weight": 3
+      },
+      {
+        "item": "yew_seed",
+        "id": 5315,
+        "symbol": "obj.yew_seed",
+        "name": "Yew seed",
+        "min": 4,
+        "max": 5,
+        "weight": 3
+      },
+      {
+        "item": "sapphire",
+        "id": 1607,
+        "symbol": "obj.sapphire",
+        "name": "Sapphire",
+        "min": 24,
+        "max": 27,
+        "weight": 5
+      },
+      {
+        "item": "emerald",
+        "id": 1605,
+        "symbol": "obj.emerald",
+        "name": "Emerald",
+        "min": 24,
+        "max": 26,
+        "weight": 5
+      },
+      {
+        "item": "ruby",
+        "id": 1603,
+        "symbol": "obj.ruby",
+        "name": "Ruby",
+        "min": 23,
+        "max": 27,
+        "weight": 5
+      },
+      {
+        "item": "diamond",
+        "id": 1601,
+        "symbol": "obj.diamond",
+        "name": "Diamond",
+        "min": 24,
+        "max": 26,
+        "weight": 5
+      },
+      {
+        "item": "iron_ore",
+        "id": 440,
+        "symbol": "obj.iron_ore",
+        "name": "Iron ore",
+        "min": 851,
+        "max": 915,
+        "weight": 3
+      },
+      {
+        "item": "adamantite_ore",
+        "id": 449,
+        "symbol": "obj.adamantite_ore",
+        "name": "Adamantite ore",
+        "min": 60,
+        "max": 72,
+        "weight": 3
+      },
+      {
+        "item": "runite_ore",
+        "id": 451,
+        "symbol": "obj.runite_ore",
+        "name": "Runite ore",
+        "min": 25,
+        "max": 26,
+        "weight": 3
+      },
+      {
+        "item": "ascension_shards",
+        "id": 34669,
+        "symbol": "obj.ascension_shards",
+        "name": "Ascension shards",
+        "min": 75,
+        "max": 82,
+        "weight": 22
+      },
+      {
+        "item": "xbows_bolt_tips_onyx",
+        "id": 9194,
+        "symbol": "obj.xbows_bolt_tips_onyx",
+        "name": "Onyx bolt tips",
+        "min": 50,
+        "max": 58,
+        "weight": 5
+      },
+      {
+        "item": "earth_orb",
+        "id": 575,
+        "symbol": "obj.earth_orb",
+        "name": "Earth orb",
+        "min": 68,
+        "max": 75,
+        "weight": 5
+      },
+      {
+        "item": "desiccated_page",
+        "id": 30640,
+        "symbol": "obj.desiccated_page",
+        "name": "Desiccated page",
+        "min": 30,
+        "max": 36,
+        "weight": 3
+      },
+      {
+        "item": "blankrune_high",
+        "id": 7936,
+        "symbol": "obj.blankrune_high",
+        "name": "Pure essence",
+        "min": 1404,
+        "max": 1632,
+        "weight": 3
+      },
+      {
+        "item": "mahogany_logs",
+        "id": 6332,
+        "symbol": "obj.mahogany_logs",
+        "name": "Mahogany logs",
+        "min": 140,
+        "max": 152,
+        "weight": 3
+      },
+      {
+        "item": "dragon_arrowheads",
+        "id": 11237,
+        "symbol": "obj.dragon_arrowheads",
+        "name": "Dragon arrowtips",
+        "min": 350,
+        "max": 369,
+        "weight": 3
+      },
+      {
+        "item": "raw_shark",
+        "id": 383,
+        "symbol": "obj.raw_shark",
+        "name": "Raw shark",
+        "min": 80,
+        "max": 91,
+        "weight": 3
+      },
+      {
+        "item": "wine_of_zamorak",
+        "id": 245,
+        "symbol": "obj.wine_of_zamorak",
+        "name": "Wine of zamorak",
+        "min": 32,
+        "max": 36,
+        "weight": 3
+      }
+    ],
+    "tertiary": [
+      {
+        "item": "archivists_folio_empty",
+        "id": 34722,
+        "symbol": "obj.archivists_folio_empty",
+        "name": "Archivist's folio (empty)",
+        "oneIn": 20
+      },
+      {
+        "item": "tfa_mote_air",
+        "id": 34675,
+        "symbol": "obj.tfa_mote_air",
+        "name": "Mote of air",
+        "oneIn": 80
+      },
+      {
+        "item": "tfa_mote_water",
+        "id": 34673,
+        "symbol": "obj.tfa_mote_water",
+        "name": "Mote of water",
+        "oneIn": 80
+      },
+      {
+        "item": "tfa_mote_earth",
+        "id": 34671,
+        "symbol": "obj.tfa_mote_earth",
+        "name": "Mote of earth",
+        "oneIn": 80
+      },
+      {
+        "item": "tfa_mote_fire",
+        "id": 34677,
+        "symbol": "obj.tfa_mote_fire",
+        "name": "Mote of fire",
+        "oneIn": 80
+      },
+      {
+        "item": "clue_scroll_elite",
+        "id": 12073,
+        "symbol": "obj.trail_elite_emote_exp1",
+        "name": "Clue scroll (elite)",
+        "oneIn": 12,
+        "note": "Replaces CLUE_SCROLL_ELITE_ constant"
+      }
+    ],
+    "pet": {
+      "item": "ocelluspet",
+      "id": 34646,
+      "symbol": "obj.ocelluspet",
+      "name": "Orion",
+      "npcId": 16631,
+      "npcSymbol": "npc.ocellus_pet",
+      "dbrow": 62356,
+      "oneIn": 750
+    }
+  },
+  "quartermasterShop": {
+    "shopRow": "tfa_midraid_supplies_shop",
+    "shopFailureRow": "tfa_midraid_supplies_shop_failure",
+    "currencyRow": "omnishop_currency_tfa_supply_points",
+    "creditsVarbit": 16381,
+    "creditsVarbitName": "tfa_supply_points",
+    "creditsPerRoom": 10,
+    "maxCredits": 127,
+    "stock": [
+      {
+        "item": "saradomin_brew_4",
+        "name": "Saradomin brew (4)",
+        "cost": 3,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "super_restore_4",
+        "name": "Super restore (4)",
+        "cost": 3,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "prayer_potion_4",
+        "name": "Prayer potion (4)",
+        "cost": 2,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "manta_ray",
+        "name": "Manta ray",
+        "cost": 2,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "halibut",
+        "name": "Halibut",
+        "cost": 2,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "ranging_potion_2",
+        "name": "Ranging potion (2)",
+        "cost": 2,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "super_combat_potion_2",
+        "name": "Super combat potion (2)",
+        "cost": 2,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "giant_krill",
+        "name": "Giant krill",
+        "cost": 1,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "prayer_potion_2",
+        "name": "Prayer potion (2)",
+        "cost": 1,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "alliance_log",
+        "name": "Alliance log",
+        "cost": 0,
+        "buyOptions": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "item": "leftovers",
+        "name": "Leftovers",
+        "failureShopOnly": true
+      }
+    ]
+  },
+  "bossScaling": {
+    "guardian": {
+      "shield": {
+        "2": 250,
+        "3": 375,
+        "4": 500,
+        "5": 625
+      },
+      "health": {
+        "2": 750,
+        "3": 1125,
+        "4": 1500,
+        "5": 1875
+      },
+      "batteryHpPerPlayer": 100
+    },
+    "bork": {
+      "borkHp": {
+        "2": 1500,
+        "3": 2180,
+        "4": 2810
+      },
+      "smorkHp": {
+        "2": 600,
+        "3": 870,
+        "4": 1120
+      }
+    },
+    "dreadnoth": {
+      "bossHp": {
+        "2": 2100,
+        "3": 3050,
+        "4": 3930,
+        "5": 4810
+      },
+      "jellyMinionHp": 75,
+      "splitJellyHp": 37
+    },
+    "ezekiel": {
+      "bossHp": {
+        "2": 3000,
+        "3": 4360,
+        "4": 5610,
+        "5": 6870
+      },
+      "animatedSwordHp": 45
+    },
+    "xarth": {
+      "bossHp": {
+        "2": 2600,
+        "3": 3770,
+        "4": 4860,
+        "5": 5950
+      },
+      "corpseHp": 62
+    },
+    "ocellus": {
+      "phase1Hp": {
+        "2": 2500,
+        "3": 3630,
+        "4": 4680,
+        "5": 5730,
+        "6": 6780
+      },
+      "phase3SharedPool": {
+        "2": 5250,
+        "3": 7610,
+        "4": 9820,
+        "5": 12020
+      },
+      "voidVineHp": 45,
+      "voidFlareHp": 44
+    }
+  },
+  "npcIds": {
+    "lobbyAndGathering": {
+      "tfa_record_keeper": {
+        "id": 16692,
+        "symbol": "npc.tfa_record_keeper"
+      },
+      "tfa_wizard_apprentice": {
+        "id": 16693,
+        "symbol": "npc.tfa_wizard_apprentice"
+      },
+      "tfa_gathering_sprite": {
+        "id": 16691,
+        "symbol": "npc.tfa_gathering_sprite"
+      },
+      "alliance_builders": [
+        "alliance_builder_1",
+        "alliance_builder_2",
+        "alliance_builder_3",
+        "alliance_builder_4"
+      ],
+      "tfa_ivy_sophista_noop": {
+        "id": 16726,
+        "symbol": "npc.tfa_ivy_sophista_noop",
+        "name": "Ivy Sophista (No-Op)"
+      }
+    },
+    "cutscene": {
+      "tfa_ivy_sophista_cutscene": {
+        "id": 16729,
+        "symbol": "npc.tfa_ivy_sophista_cutscene"
+      },
+      "armacus_selles_cutscene": {
+        "id": 16727,
+        "symbol": "npc.armacus_selles_cutscene"
+      },
+      "eva_cashien_cutscene": {
+        "id": 16728,
+        "symbol": "npc.eva_cashien_cutscene"
+      }
+    },
+    "guardian": {
+      "tfa_guardian_start": {
+        "id": 16657,
+        "symbol": "npc.tfa_guardian_start",
+        "name": "Inert Guardian"
+      },
+      "tfa_guardian": {
+        "id": 16659,
+        "symbol": "npc.tfa_guardian",
+        "name": "Fractured Archive Guardian"
+      },
+      "tfa_guardian_unshielded": {
+        "id": 16660,
+        "symbol": "npc.tfa_guardian_unshielded"
+      },
+      "tfa_guardian_dead": {
+        "id": 16658,
+        "symbol": "npc.tfa_guardian_dead"
+      },
+      "tfa_guardian_battery_inactive": {
+        "id": 16661,
+        "symbol": "npc.tfa_guardian_battery_inactive"
+      },
+      "tfa_guardian_battery_active": {
+        "id": 16662,
+        "symbol": "npc.tfa_guardian_battery_active"
+      },
+      "tfa_guardian_battery_destroyed": {
+        "id": 16663,
+        "symbol": "npc.tfa_guardian_battery_destroyed"
+      },
+      "archive_guardian_tentacle": {
+        "id": 16664,
+        "symbol": "npc.archive_guardian_tentacle"
+      }
+    },
+    "hub": {
+      "alliance_navigator": {
+        "id": 16700,
+        "symbol": "npc.tfa_room_navigator",
+        "name": "Alliance Navigator"
+      },
+      "tfa_midraid_supplies_npc": {
+        "id": 16761,
+        "symbol": "npc.tfa_midraid_supplies_npc",
+        "name": "Quartermaster"
+      },
+      "eva_cashien_sword": {
+        "id": 16725,
+        "symbol": "npc.eva_cashien_sword"
+      },
+      "eva_cashien": {
+        "id": 16697,
+        "symbol": "npc.eva_cashien"
+      },
+      "armacus_selles": {
+        "id": 16696,
+        "symbol": "npc.armacus_selles"
+      },
+      "armacus_selles_postguardian": {
+        "id": 16724,
+        "symbol": "npc.armacus_selles_postguardian"
+      },
+      "alliance_druids": [
+        "alliance_druid_1",
+        "alliance_druid_2"
+      ],
+      "alliance_temple_knights": [
+        "alliance_temple_knight_1",
+        "alliance_temple_knight_2"
+      ],
+      "alliance_guardians": [
+        "alliance_guardian_of_armadyl_2",
+        "alliance_guardian_of_armadyl_3",
+        "alliance_guardian_of_armadyl_4",
+        "alliance_guardian_of_armadyl_5",
+        "alliance_guardian_of_armadyl_6"
+      ]
+    },
+    "bork": {
+      "tfa_bork": {
+        "id": 16640,
+        "symbol": "npc.tfa_bork",
+        "name": "Bork"
+      },
+      "tfa_smork": {
+        "id": 16641,
+        "symbol": "npc.tfa_smork",
+        "name": "Smorks"
+      },
+      "tfa_bork_smork_hp_ui_handler": {
+        "id": 16642,
+        "symbol": "npc.tfa_bork_smork_hp_ui_handler"
+      }
+    },
+    "dreadnoth": {
+      "tfa_jelly_boss": {
+        "id": 16665,
+        "symbol": "npc.tfa_jelly_boss",
+        "name": "Dreadnoth the Jellied"
+      },
+      "tfa_jelly_minion": {
+        "id": 16666,
+        "symbol": "npc.tfa_jelly_minion",
+        "name": "Jelly"
+      }
+    },
+    "ezekiel": {
+      "tfa_ezekiel": {
+        "id": 16652,
+        "symbol": "npc.tfa_ezekiel",
+        "name": "Ezekiel"
+      },
+      "tfa_ezekiel_sword": {
+        "id": 16653,
+        "symbol": "npc.tfa_ezekiel_sword",
+        "name": "Animated Sword"
+      },
+      "tfa_ezekiel_sword_noop": {
+        "id": 16654,
+        "symbol": "npc.tfa_ezekiel_sword_noop",
+        "name": "Fence Sword"
+      },
+      "tfa_ezekiel_finale_vfx": {
+        "id": 16655,
+        "symbol": "npc.tfa_ezekiel_finale_vfx",
+        "name": "Finale Sword"
+      },
+      "tfa_ezekiel_death_sword": {
+        "id": 16656,
+        "symbol": "npc.tfa_ezekiel_death_sword",
+        "name": "Death Sword"
+      }
+    },
+    "xarth": {
+      "tfa_xarth": {
+        "id": 16684,
+        "symbol": "npc.tfa_xarth",
+        "name": "Xarth"
+      },
+      "tfa_xarth_rubble_npc": {
+        "id": 16685,
+        "symbol": "npc.tfa_xarth_rubble_npc"
+      },
+      "tfa_xarth_rubble_npc_destroyed": {
+        "id": 16686,
+        "symbol": "npc.tfa_xarth_rubble_npc_destroyed"
+      },
+      "tfa_xarth_corpse": {
+        "id": 16687,
+        "symbol": "npc.tfa_xarth_corpse",
+        "name": "Corpse"
+      }
+    },
+    "ocellus": {
+      "tfa_ocellus_intro": {
+        "id": 16671,
+        "symbol": "npc.tfa_ocellus_intro",
+        "name": "Hooded Figure"
+      },
+      "tfa_ocellus_unmet": {
+        "id": 16672,
+        "symbol": "npc.tfa_ocellus_unmet"
+      },
+      "tfa_ocellus_met": {
+        "id": 16673,
+        "symbol": "npc.tfa_ocellus_met",
+        "name": "Ocellus"
+      },
+      "tfa_ocellus_p1": {
+        "id": 16674,
+        "symbol": "npc.tfa_ocellus_p1",
+        "name": "Ocellus"
+      },
+      "tfa_ocellus_p2": {
+        "id": 16675,
+        "symbol": "npc.tfa_ocellus_p2",
+        "name": "Ocellus"
+      },
+      "tfa_ocellus_p2_sword_hitbox": {
+        "id": 16676,
+        "symbol": "npc.tfa_ocellus_p2_sword_hitbox",
+        "name": "The Blade"
+      },
+      "tfa_ocellus_p3": {
+        "id": 16677,
+        "symbol": "npc.tfa_ocellus_p3",
+        "name": "Ocellus"
+      },
+      "tfa_blade_npc_vault_entry": {
+        "id": 16683,
+        "symbol": "npc.tfa_blade_npc_vault_entry",
+        "name": "The Blade"
+      },
+      "tfa_ocellus_p3_void_vine": {
+        "id": 16681,
+        "symbol": "npc.tfa_ocellus_p3_void_vine",
+        "name": "Void Vine"
+      },
+      "tfa_ocellus_p3_bombportal_heal": {
+        "id": 16679,
+        "symbol": "npc.tfa_ocellus_p3_bombportal_heal",
+        "name": "Siphon"
+      },
+      "tfa_ocellus_p3_bombportal_buff": {
+        "id": 16680,
+        "symbol": "npc.tfa_ocellus_p3_bombportal_buff",
+        "name": "Augmenter"
+      },
+      "tfa_ocellus_p3_bombportal_basic": {
+        "id": 16678,
+        "symbol": "npc.tfa_ocellus_p3_bombportal_basic",
+        "name": "Rift"
+      }
+    },
+    "vault": {
+      "tfa_rewards_chests_closed": [
+        "tfa_rewards_chest_vault_1_closed",
+        "tfa_rewards_chest_vault_2_closed",
+        "tfa_rewards_chest_vault_3_closed",
+        "tfa_rewards_chest_vault_4_closed",
+        "tfa_rewards_chest_vault_5_closed",
+        "tfa_rewards_chest_vault_6_closed",
+        "tfa_rewards_chest_vault_7_closed",
+        "tfa_rewards_chest_vault_8_closed"
+      ],
+      "tfa_rewards_chests_open": [
+        "tfa_rewards_chest_vault_1_open",
+        "tfa_rewards_chest_vault_2_open",
+        "tfa_rewards_chest_vault_3_open",
+        "tfa_rewards_chest_vault_4_open",
+        "tfa_rewards_chest_vault_5_open",
+        "tfa_rewards_chest_vault_6_open",
+        "tfa_rewards_chest_vault_7_open",
+        "tfa_rewards_chest_vault_8_open"
+      ],
+      "tfa_unique_chest_vault_closed": {
+        "id": 16730,
+        "symbol": "npc.tfa_unique_chest_vault_closed"
+      },
+      "tfa_unique_chest_vault_open": {
+        "id": 16731,
+        "symbol": "npc.tfa_unique_chest_vault_open"
+      },
+      "tfa_vault_exit_small": {
+        "id": 16690,
+        "symbol": "npc.tfa_vault_exit_small",
+        "name": "Rift"
+      }
+    }
+  },
+  "objectIds": {
+    "lobby": {
+      "luc2_raid_entry_multi": {
+        "id": 62542,
+        "symbol": "loc.luc2_raid_entry_multi",
+        "name": "Chasm Entrance"
+      },
+      "tfa_lobby_raid_exit": {
+        "id": 63009,
+        "symbol": "loc.tfa_lobby_raid_exit",
+        "name": "Chasm Exit"
+      },
+      "tfa_lobby_raid_entry": {
+        "id": 62768,
+        "symbol": "loc.tfa_lobby_raid_entry",
+        "name": "Entrance Door"
+      },
+      "tfa_grouping_board": {
+        "id": 62767,
+        "symbol": "loc.tfa_grouping_board",
+        "name": "Grouping Board"
+      },
+      "tfa_strategy_board": {
+        "id": 63083,
+        "symbol": "loc.tfa_board_guthixian01_planning01",
+        "name": "Strategy Board"
+      },
+      "tfa_recruitment_board": {
+        "id": 62767,
+        "symbol": "loc.tfa_grouping_board",
+        "name": "Recruitment Board (Grouping Board)",
+        "note": "Grouping Board (62767) handles party recruitment in TFA lobby. Cache also includes clan_recruitment_board: 41730 and raids_party_recruitment: 29776."
+      },
+      "tfa_out_of_raid_scoreboard": {
+        "id": 62773,
+        "symbol": "loc.tfa_out_of_raid_scoreboard",
+        "name": "Scoreboard"
+      },
+      "tfa_lobby_bankchest_open": {
+        "id": 63275,
+        "symbol": "loc.tfa_lobby_bankchest_open",
+        "name": "Bank Chest"
+      }
+    },
+    "gathering": {
+      "tfa_gathering_rock_active": [
+        "tfa_gathering_rock_active01",
+        "tfa_gathering_rock_active02",
+        "tfa_gathering_rock_active03"
+      ],
+      "tfa_gathering_rock_inactive": [
+        "tfa_gathering_rock_inactive01",
+        "tfa_gathering_rock_inactive02",
+        "tfa_gathering_rock_inactive03"
+      ]
+    },
+    "nexusDoors": {
+      "tfa_exit_large": {
+        "id": 62766,
+        "symbol": "loc.tfa_exit_large",
+        "name": "Exit Door"
+      },
+      "tfa_nexus_section_door_closed": {
+        "id": 63094,
+        "symbol": "loc.tfa_nexus_section_door_closed"
+      },
+      "tfa_nexus_ocellus_door_closed": {
+        "id": 63110,
+        "symbol": "loc.tfa_nexus_ocellus_door_closed"
+      },
+      "tfa_nexus_ocellus_door_open": {
+        "id": 63111,
+        "symbol": "loc.tfa_nexus_ocellus_door_open"
+      },
+      "tfa_nexus_section_doors": {
+        "section1": {
+          "west": {
+            "slightly": "tfa_nexus_section1_door_west_slightly",
+            "opened": "tfa_nexus_section1_door_west_slightly_opened"
+          },
+          "east": {
+            "slightly": "tfa_nexus_section1_door_east_slightly",
+            "opened": "tfa_nexus_section1_door_east_slightly_opened"
+          }
+        },
+        "section2": {
+          "west": {
+            "slightly": "tfa_nexus_section2_door_west_slightly",
+            "opened": "tfa_nexus_section2_door_west_slightly_opened"
+          },
+          "east": {
+            "slightly": "tfa_nexus_section2_door_east_slightly",
+            "opened": "tfa_nexus_section2_door_east_slightly_opened"
+          }
+        },
+        "section3": {
+          "west": {
+            "slightly": "tfa_nexus_section3_door_west_slightly",
+            "opened": "tfa_nexus_section3_door_west_slightly_opened"
+          },
+          "east": {
+            "slightly": "tfa_nexus_section3_door_east_slightly",
+            "opened": "tfa_nexus_section3_door_east_slightly_opened"
+          }
+        }
+      },
+      "tfa_loot_wheelbarrow": {
+        "id": 63302,
+        "symbol": "loc.tfa_loot_wheelbarrow",
+        "name": "Loot Wheelbarrow"
+      }
+    },
+    "bossEncounterLocs": {
+      "guardian": {
+        "tfa_guardian_mushroom_spawn": "tfa_guardian_mushroom_spawn",
+        "tfa_guardian_mushroom_active": "tfa_guardian_mushroom_active",
+        "tfa_guardian_mushroom_despawn": "tfa_guardian_mushroom_despawn"
+      },
+      "bork": {
+        "invisible_type8_blockrange": "invisible_type8_blockrange",
+        "tfa_bork_ragged_tile": "tfa_bork_ragged_tile"
+      },
+      "dreadnoth": {
+        "tfa_jelly_boss_damage_tile": "tfa_jelly_boss_damage_tile",
+        "invisible_type8_nonblocking": "invisible_type8_nonblocking"
+      },
+      "ezekiel": {
+        "invisible_type8_blocking": "invisible_type8_blocking"
+      },
+      "xarth": {
+        "tfa_xarth_arenafire": "tfa_xarth_arenafire",
+        "tfa_xarth01_corpse_pile_fires": [
+          "tfa_xarth01_corpse_pile_fire01",
+          "tfa_xarth01_corpse_pile_fire02",
+          "tfa_xarth01_corpse_pile_fire03",
+          "tfa_xarth01_corpse_pile_fire04",
+          "tfa_xarth01_corpse_pile_fire05",
+          "tfa_xarth01_corpse_pile_fire06",
+          "tfa_xarth01_corpse_pile_fire07",
+          "tfa_xarth01_corpse_pile_fire08"
+        ],
+        "invisible_type8_blockrange_size2": "invisible_type8_blockrange_size2"
+      },
+      "ocellus": {
+        "tfa_the_blade1_idle0": "tfa_the_blade1_idle0",
+        "tfa_the_blade1_idle2": "tfa_the_blade1_idle2",
+        "tfa_ocellus_quadrant_wall_inactive": "tfa_ocellus_quadrant_wall_inactive",
+        "tfa_ocellus_quadrant_wall_active": "tfa_ocellus_quadrant_wall_active",
+        "tfa_ocellus_quadrant_barriers": [
+          "tfa_ocellus_quadrant_barrier_01",
+          "tfa_ocellus_quadrant_barrier_02"
+        ],
+        "tfa_ocellus_platform_jumps": [
+          "tfa_ocellus_platform_jump_outer_east",
+          "tfa_ocellus_platform_jump_middle",
+          "tfa_ocellus_platform_jump_outer_west",
+          "tfa_ocellus_platform_jump_outer_south",
+          "tfa_ocellus_platform_jump_outer_north"
+        ],
+        "censers": {
+          "heal": {
+            "active": "tfa_ocellus_artifact_heal",
+            "inactive": "tfa_ocellus_artifact_heal_inactive"
+          },
+          "ranged": {
+            "active": "tfa_ocellus_artifact_damage_ranged",
+            "inactive": "tfa_ocellus_artifact_damage_ranged_inactive"
+          },
+          "spec": {
+            "active": "tfa_ocellus_artifact_spec",
+            "inactive": "tfa_ocellus_artifact_spec_inactive"
+          },
+          "melee": {
+            "active": "tfa_ocellus_artifact_damage_melee",
+            "inactive": "tfa_ocellus_artifact_damage_melee_inactive"
+          }
+        }
+      },
+      "vault": {
+        "tfa_vault_exit": "tfa_vault_exit",
+        "tfa_vault_scoreboard": "tfa_vault_scoreboard",
+        "tfa_brazier_guthixloot01_fire01": "tfa_brazier_guthixloot01_fire01"
+      }
+    }
+  },
+  "spawnCoordinates": {
+    "lobby": {
+      "lobbyBounds": {
+        "minX": 4096,
+        "maxX": 4159,
+        "minY": 5504,
+        "maxY": 5567,
+        "z": 0
+      },
+      "lobbyArrival": {
+        "x": 4127,
+        "y": 5508,
+        "z": 0
+      },
+      "introCutsceneStart": {
+        "x": 4131,
+        "y": 5540,
+        "z": 0
+      },
+      "introCutsceneEnd": {
+        "x": 4135,
+        "y": 5548,
+        "z": 0
+      },
+      "chasmShortcut": {
+        "x": 4060,
+        "y": 4578,
+        "z": 0
+      },
+      "entranceDoor": {
+        "x": 4127,
+        "y": 5558,
+        "z": 0
+      },
+      "leaveTile": {
+        "x": 3674,
+        "y": 3218,
+        "z": 0
+      }
+    },
+    "gatheringRocks": [
+      {
+        "index": 0,
+        "x": 4111,
+        "y": 5538,
+        "z": 0,
+        "variant": 0,
+        "face": 0
+      },
+      {
+        "index": 1,
+        "x": 4113,
+        "y": 5533,
+        "z": 0,
+        "variant": 0,
+        "face": 3
+      },
+      {
+        "index": 2,
+        "x": 4116,
+        "y": 5535,
+        "z": 0,
+        "variant": 0,
+        "face": 0
+      },
+      {
+        "index": 3,
+        "x": 4116,
+        "y": 5537,
+        "z": 0,
+        "variant": 1,
+        "face": 2
+      },
+      {
+        "index": 4,
+        "x": 4113,
+        "y": 5538,
+        "z": 0,
+        "variant": 1,
+        "face": 2
+      },
+      {
+        "index": 5,
+        "x": 4115,
+        "y": 5532,
+        "z": 0,
+        "variant": 1,
+        "face": 1
+      },
+      {
+        "index": 6,
+        "x": 4117,
+        "y": 5534,
+        "z": 0,
+        "variant": 2,
+        "face": 3
+      },
+      {
+        "index": 7,
+        "x": 4114,
+        "y": 5539,
+        "z": 0,
+        "variant": 2,
+        "face": 1
+      },
+      {
+        "index": 8,
+        "x": 4110,
+        "y": 5536,
+        "z": 0,
+        "variant": 2,
+        "face": 1
+      },
+      {
+        "index": 9,
+        "x": 4111,
+        "y": 5535,
+        "z": 0,
+        "variant": 2,
+        "face": 0
+      }
+    ],
+    "gatheringSprite": {
+      "spawn": {
+        "x": 4115,
+        "y": 5536,
+        "z": 0
+      },
+      "chancePerMinute": 0.25,
+      "lifeTicks": 40
+    },
+    "guardian": {
+      "bossSpawn": {
+        "x": 4125,
+        "y": 5597,
+        "z": 0,
+        "size": 5
+      },
+      "exitDoor": {
+        "x": 4127,
+        "y": 5615,
+        "z": 0,
+        "face": 2,
+        "type": 10
+      },
+      "batteries": [
+        {
+          "x": 4118,
+          "y": 5598,
+          "z": 0,
+          "side": "west"
+        },
+        {
+          "x": 4133,
+          "y": 5598,
+          "z": 0,
+          "side": "east"
+        }
+      ],
+      "mushrooms": [
+        {
+          "x": 4118,
+          "y": 5589,
+          "z": 0
+        },
+        {
+          "x": 4133,
+          "y": 5589,
+          "z": 0
+        },
+        {
+          "x": 4118,
+          "y": 5606,
+          "z": 0
+        },
+        {
+          "x": 4133,
+          "y": 5606,
+          "z": 0
+        },
+        {
+          "x": 4125,
+          "y": 5611,
+          "z": 0
+        },
+        {
+          "x": 4119,
+          "y": 5597,
+          "z": 0
+        },
+        {
+          "x": 4132,
+          "y": 5597,
+          "z": 0
+        },
+        {
+          "x": 4122,
+          "y": 5603,
+          "z": 0
+        },
+        {
+          "x": 4129,
+          "y": 5603,
+          "z": 0
+        }
+      ],
+      "postGuardianAllianceSpawns": [
+        {
+          "npc": "armacus_selles_postguardian",
+          "spawn": {
+            "x": 4127,
+            "y": 5573,
+            "z": 0
+          },
+          "runTo": {
+            "x": 4127,
+            "y": 5590,
+            "z": 0
+          }
+        },
+        {
+          "npc": "alliance_guardian_of_armadyl_3",
+          "spawn": {
+            "x": 4126,
+            "y": 5574,
+            "z": 0
+          },
+          "runTo": {
+            "x": 4127,
+            "y": 5590,
+            "z": 0
+          }
+        },
+        {
+          "npc": "alliance_guardian_of_armadyl_4",
+          "spawn": {
+            "x": 4128,
+            "y": 5574,
+            "z": 0
+          },
+          "runTo": {
+            "x": 4127,
+            "y": 5590,
+            "z": 0
+          }
+        },
+        {
+          "npc": "alliance_guardian_of_armadyl_5",
+          "spawn": {
+            "x": 4126,
+            "y": 5576,
+            "z": 0
+          },
+          "runTo": {
+            "x": 4127,
+            "y": 5590,
+            "z": 0
+          }
+        },
+        {
+          "npc": "alliance_guardian_of_armadyl_6",
+          "spawn": {
+            "x": 4128,
+            "y": 5576,
+            "z": 0
+          },
+          "runTo": {
+            "x": 4127,
+            "y": 5590,
+            "z": 0
+          }
+        }
+      ]
+    },
+    "hub": {
+      "template": {
+        "x": 4096,
+        "y": 5568,
+        "plane": 2,
+        "chunks": 8
+      },
+      "sections": {
+        "1": {
+          "y": 5584,
+          "west": "EZEKIEL",
+          "east": "BORK",
+          "westReturn": {
+            "x": 4116,
+            "y": 5586,
+            "z": 2
+          },
+          "eastReturn": {
+            "x": 4139,
+            "y": 5586,
+            "z": 2
+          }
+        },
+        "2": {
+          "y": 5597,
+          "west": {
+            "door": {
+              "x": 4113,
+              "y": 5597,
+              "z": 2
+            },
+            "returnTile": {
+              "x": 4116,
+              "y": 5597,
+              "z": 2
+            },
+            "boss": null,
+            "status": "stubbed",
+            "note": "Moia boss room unreleased/stubbed in TSPS (Hub.FracturedArchive.js:29: null)"
+          },
+          "east": "DREADNOTH",
+          "westReturn": {
+            "x": 4116,
+            "y": 5599,
+            "z": 2
+          },
+          "eastReturn": {
+            "x": 4139,
+            "y": 5599,
+            "z": 2
+          }
+        },
+        "3": {
+          "y": 5610,
+          "west": {
+            "door": {
+              "x": 4113,
+              "y": 5610,
+              "z": 2
+            },
+            "returnTile": {
+              "x": 4116,
+              "y": 5610,
+              "z": 2
+            },
+            "boss": null,
+            "status": "stubbed",
+            "note": "Dagon'hai boss room unreleased/stubbed in TSPS (Hub.FracturedArchive.js:30: null)"
+          },
+          "east": "XARTH",
+          "westReturn": {
+            "x": 4116,
+            "y": 5612,
+            "z": 2
+          },
+          "eastReturn": {
+            "x": 4139,
+            "y": 5612,
+            "z": 2
+          }
+        }
+      },
+      "ocellusDoor": {
+        "x": 4124,
+        "y": 5621,
+        "z": 2,
+        "face": 0
+      },
+      "wheelbarrow": {
+        "x": 4130,
+        "y": 5608,
+        "z": 2,
+        "face": 0,
+        "visit": 2
+      },
+      "visits": {
+        "1": [
+          {
+            "npc": "eva_cashien_sword",
+            "tile": [
+              4127,
+              5597,
+              2
+            ],
+            "face": "SOUTH",
+            "lines": [
+              "There's no time to waste, pick a side!",
+              "Pick a side, and may Saradomin guide you!",
+              "The middle defences are buckling, pick a side!"
+            ]
+          },
+          {
+            "npc": "armacus_selles",
+            "tile": [
+              4120,
+              5582,
+              2
+            ],
+            "face": "EAST"
+          },
+          {
+            "npc": "alliance_druid_2",
+            "tile": [
+              4125,
+              5603,
+              2
+            ],
+            "face": "WEST"
+          },
+          {
+            "npc": "alliance_guardian_of_armadyl_4",
+            "tile": [
+              4124,
+              5600,
+              2
+            ],
+            "face": "NORTH"
+          },
+          {
+            "npc": "alliance_temple_knight_2",
+            "tile": [
+              4124,
+              5588,
+              2
+            ],
+            "face": "WEST"
+          },
+          {
+            "npc": "alliance_druid_1",
+            "tile": [
+              4132,
+              5589,
+              2
+            ],
+            "face": "EAST"
+          },
+          {
+            "npc": "alliance_temple_knight_1",
+            "tile": [
+              4122,
+              5580,
+              2
+            ],
+            "face": "SOUTH_WEST"
+          }
+        ],
+        "2": [
+          {
+            "npc": "eva_cashien",
+            "tile": [
+              4135,
+              5603,
+              2
+            ],
+            "face": "WEST"
+          },
+          {
+            "npc": "tfa_midraid_supplies_npc",
+            "tile": [
+              4129,
+              5609,
+              2
+            ],
+            "face": "SOUTH",
+            "lines": [
+              "Stock available!",
+              "Supplies are available!",
+              "Shop's open!",
+              "Supplies are ready!",
+              "Fully stocked!"
+            ]
+          },
+          {
+            "npc": "tfa_ivy_sophista_noop",
+            "tile": [
+              4127,
+              5613,
+              2
+            ],
+            "face": "SOUTH",
+            "lines": [
+              "One final push, pick a side!",
+              "Pick a side! Do not relent!",
+              "Give them no quarter, pick a side!"
+            ]
+          },
+          {
+            "npc": "alliance_druid_1",
+            "tile": [
+              4124,
+              5600,
+              2
+            ],
+            "face": "SOUTH"
+          },
+          {
+            "npc": "alliance_temple_knight_2",
+            "tile": [
+              4127,
+              5596,
+              2
+            ],
+            "face": "WEST"
+          },
+          {
+            "npc": "alliance_guardian_of_armadyl_3",
+            "tile": [
+              4124,
+              5588,
+              2
+            ],
+            "face": "WEST",
+            "lines": [
+              "Runes ready!"
+            ]
+          },
+          {
+            "npc": "alliance_guardian_of_armadyl_3",
+            "tile": [
+              4132,
+              5589,
+              2
+            ],
+            "face": "EAST"
+          },
+          {
+            "npc": "alliance_temple_knight_1",
+            "tile": [
+              4122,
+              5580,
+              2
+            ],
+            "face": "SOUTH_WEST"
+          }
+        ],
+        "3": [
+          {
+            "npc": "armacus_selles_postguardian",
+            "tile": [
+              4128,
+              5619,
+              2
+            ],
+            "face": "SOUTH"
+          },
+          {
+            "npc": "eva_cashien_sword",
+            "tile": [
+              4126,
+              5619,
+              2
+            ],
+            "face": "SOUTH"
+          },
+          {
+            "npc": "tfa_ivy_sophista",
+            "tile": [
+              4127,
+              5618,
+              2
+            ],
+            "face": "SOUTH",
+            "lines": [
+              "The inner vault must be protected!",
+              "Go inside and clear out any threats!",
+              "There's a disturbance in the inner vault!",
+              "Deal with it and let's end this!"
+            ]
+          },
+          {
+            "npc": "alliance_guardian_of_armadyl_6",
+            "tile": [
+              4125,
+              5602,
+              2
+            ],
+            "face": "SOUTH"
+          },
+          {
+            "npc": "alliance_guardian_of_armadyl_2",
+            "tile": [
+              4124,
+              5599,
+              2
+            ],
+            "face": "SOUTH"
+          },
+          {
+            "npc": "alliance_temple_knight_2",
+            "tile": [
+              4124,
+              5588,
+              2
+            ],
+            "face": "WEST"
+          },
+          {
+            "npc": "alliance_druid_2",
+            "tile": [
+              4132,
+              5589,
+              2
+            ],
+            "face": "EAST",
+            "lines": [
+              "More runes coming!"
+            ]
+          },
+          {
+            "npc": "alliance_temple_knight_1",
+            "tile": [
+              4122,
+              5580,
+              2
+            ],
+            "face": "SOUTH_WEST"
+          }
+        ]
+      }
+    },
+    "bork": {
+      "borkSpawn": {
+        "x": 4194,
+        "y": 5603,
+        "z": 0,
+        "size": 4,
+        "face": "WEST"
+      },
+      "smorkTowerSpawn": {
+        "x": 4190,
+        "y": 5598,
+        "z": 0,
+        "size": 3,
+        "face": "WEST"
+      },
+      "arenaBounds": {
+        "minX": 4184,
+        "maxX": 4198,
+        "minY": 5591,
+        "maxY": 5607,
+        "z": 0
+      }
+    },
+    "dreadnoth": {
+      "bossSpawn": {
+        "x": 4189,
+        "y": 5661,
+        "z": 0,
+        "size": 5,
+        "face": "WEST"
+      },
+      "arenaBounds": {
+        "minX": 4181,
+        "maxX": 4198,
+        "minY": 5656,
+        "maxY": 5670,
+        "z": 0
+      },
+      "jumpMinX": 4184
+    },
+    "ezekiel": {
+      "bossSpawn": {
+        "x": 4062,
+        "y": 5537,
+        "z": 0,
+        "size": 3
+      },
+      "arenaBounds": {
+        "minX": 4056,
+        "maxX": 4068,
+        "minY": 5528,
+        "maxY": 5540,
+        "z": 0
+      },
+      "finaleSpawn": {
+        "x": 4059,
+        "y": 5534,
+        "z": 0
+      },
+      "wallPerimeter": {
+        "minX": 4059,
+        "maxX": 4067,
+        "minY": 5531,
+        "maxY": 5539
+      },
+      "penBounds": {
+        "minX": 4062,
+        "maxX": 4064,
+        "minY": 5534,
+        "maxY": 5536
+      },
+      "fenceSwords": [
+        {
+          "x": 4065,
+          "y": 5537,
+          "dropAnim": 3
+        },
+        {
+          "x": 4059,
+          "y": 5537,
+          "dropAnim": 1
+        },
+        {
+          "x": 4062,
+          "y": 5537,
+          "dropAnim": 2
+        },
+        {
+          "x": 4059,
+          "y": 5531,
+          "dropAnim": 6
+        },
+        {
+          "x": 4062,
+          "y": 5531,
+          "dropAnim": 7
+        },
+        {
+          "x": 4065,
+          "y": 5534,
+          "dropAnim": 4
+        },
+        {
+          "x": 4065,
+          "y": 5531,
+          "dropAnim": 1
+        }
+      ],
+      "finaleSwords": [
+        {
+          "x": 4060,
+          "y": 5536,
+          "number": 3,
+          "sound": 12413,
+          "protectedRow": 5536
+        },
+        {
+          "x": 4061,
+          "y": 5535,
+          "number": 1,
+          "sound": 12417,
+          "protectedRow": 5535
+        },
+        {
+          "x": 4060,
+          "y": 5534,
+          "number": 4,
+          "sound": 12423,
+          "protectedRow": 5534
+        }
+      ]
+    },
+    "xarth": {
+      "bossSpawn": {
+        "x": 4190,
+        "y": 5534,
+        "z": 0,
+        "size": 3,
+        "face": "WEST"
+      },
+      "arenaBounds": {
+        "minX": 4183,
+        "maxX": 4199,
+        "minY": 5527,
+        "maxY": 5543,
+        "z": 0
+      },
+      "rubbleHeaps": [
+        {
+          "name": "south",
+          "x": 4193,
+          "y": 5530,
+          "size": 2
+        },
+        {
+          "name": "east",
+          "x": 4196,
+          "y": 5536,
+          "size": 2
+        },
+        {
+          "name": "north",
+          "x": 4193,
+          "y": 5540,
+          "size": 2
+        }
+      ],
+      "corpsePiles": [
+        {
+          "x": 4191,
+          "y": 5545
+        },
+        {
+          "x": 4201,
+          "y": 5535
+        },
+        {
+          "x": 4191,
+          "y": 5524
+        },
+        {
+          "x": 4181,
+          "y": 5535
+        },
+        {
+          "x": 4180,
+          "y": 5544
+        },
+        {
+          "x": 4200,
+          "y": 5544
+        },
+        {
+          "x": 4200,
+          "y": 5524
+        },
+        {
+          "x": 4180,
+          "y": 5524
+        }
+      ]
+    },
+    "ocellus": {
+      "center": {
+        "x": 4127,
+        "y": 5673,
+        "z": 1
+      },
+      "middleFootprint": {
+        "x": 4126,
+        "y": 5672,
+        "z": 1,
+        "size": 3
+      },
+      "figureSpawn": {
+        "x": 4126,
+        "y": 5669,
+        "z": 1
+      },
+      "arenaBounds": {
+        "minX": 4115,
+        "maxX": 4139,
+        "minY": 5661,
+        "maxY": 5685,
+        "z": 1
+      },
+      "entrance": {
+        "x": 4127,
+        "y": 5660,
+        "z": 1
+      },
+      "corners": [
+        {
+          "name": "southeast",
+          "x": 4132,
+          "y": 5666
+        },
+        {
+          "name": "northeast",
+          "x": 4132,
+          "y": 5678
+        },
+        {
+          "name": "northwest",
+          "x": 4120,
+          "y": 5678
+        },
+        {
+          "name": "southwest",
+          "x": 4120,
+          "y": 5666
+        }
+      ],
+      "censers": [
+        {
+          "name": "saradomin",
+          "effect": "heal",
+          "x": 4138,
+          "y": 5662,
+          "z": 1
+        },
+        {
+          "name": "armadylean",
+          "effect": "ranged",
+          "x": 4116,
+          "y": 5662,
+          "z": 1
+        },
+        {
+          "name": "zarosian",
+          "effect": "spec",
+          "x": 4116,
+          "y": 5684,
+          "z": 1
+        },
+        {
+          "name": "bandosian",
+          "effect": "melee",
+          "x": 4138,
+          "y": 5684,
+          "z": 1
+        }
+      ]
+    },
+    "vault": {
+      "arrivalTile": {
+        "x": 4127,
+        "y": 5779,
+        "z": 2
+      },
+      "chests": [
+        {
+          "slot": 0,
+          "x": 4124,
+          "y": 5793,
+          "z": 2
+        },
+        {
+          "slot": 1,
+          "x": 4130,
+          "y": 5793,
+          "z": 2
+        },
+        {
+          "slot": 2,
+          "x": 4121,
+          "y": 5796,
+          "z": 2
+        },
+        {
+          "slot": 3,
+          "x": 4133,
+          "y": 5796,
+          "z": 2
+        },
+        {
+          "slot": 4,
+          "x": 4120,
+          "y": 5800,
+          "z": 2
+        },
+        {
+          "slot": 5,
+          "x": 4134,
+          "y": 5800,
+          "z": 2
+        },
+        {
+          "slot": 6,
+          "x": 4121,
+          "y": 5803,
+          "z": 2
+        },
+        {
+          "slot": 7,
+          "x": 4133,
+          "y": 5803,
+          "z": 2
+        }
+      ],
+      "uniqueChest": {
+        "x": 4126,
+        "y": 5806,
+        "z": 2
+      },
+      "exitRift": {
+        "x": 4126,
+        "y": 5796,
+        "z": 2
+      },
+      "scoreboard": {
+        "x": 4129,
+        "y": 5778,
+        "z": 2
+      },
+      "exitDoor": {
+        "x": 4127,
+        "y": 5773,
+        "z": 2
+      },
+      "braziers": [
+        {
+          "x": 4131,
+          "y": 5805,
+          "z": 2
+        },
+        {
+          "x": 4123,
+          "y": 5805,
+          "z": 2
+        }
+      ]
+    }
+  }
+}

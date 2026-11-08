@@ -21,3 +21,10 @@ dependencies {
     implementation(projects.engine.module)
     implementation(projects.engine.routefinder)
 }
+
+spotless {
+    kotlin {
+        // Exclude this entire module from Spotless formatting to avoid the JGit iterator bug
+        targetExclude("**/*.kt")
+    }
+}
