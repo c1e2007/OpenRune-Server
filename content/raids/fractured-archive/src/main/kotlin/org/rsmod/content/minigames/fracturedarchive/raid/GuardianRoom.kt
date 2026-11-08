@@ -9,7 +9,6 @@ import kotlin.math.atan2
 import kotlin.math.max
 import org.rsmod.api.combat.commons.CombatEffects
 import org.rsmod.api.player.output.mes
-import org.rsmod.api.player.stat.hitpoints
 import org.rsmod.game.entity.Npc
 import org.rsmod.game.entity.Player
 import org.rsmod.game.entity.util.PathingEntityCommon
@@ -18,29 +17,10 @@ import org.rsmod.game.loc.LocInfo
 import org.rsmod.map.CoordGrid
 
 /**
- * The Archive Guardian, the first room. The Inert Guardian waits in the middle of the Nexus until
- * someone touches it; then it flies, shielded, and only grounds when its shield breaks.
+ * The Archive Guardian, Encounter 1 of the Fractured Archive raid.
  *
- * Ported from RSPSApp/tsps (BSD-2-Clause), which built it from rsprox captures of live (a duo
- * fighting it, four kills watched) and the Wiki:
- * - Touch: "Begin the challenge?", then "Challenge started: Archive Guardian." and its music.
- *   Five ticks later it wakes and the four batteries are charged. Its shield, the batteries and
- *   its health (twice the shield) scale with the party: 550/180/1,100 for two up to 1,260/400/2,520
- *   for five.
- * - Flying, it acts every 5 ticks: a ranged attack (landing four ticks later), and every fifth a
- *   special growing two mushrooms per player, one beside them and one three tiles off. A ripe
- *   mushroom bursts on a player beside it and poisons them. A target 7+ tiles away makes it swoop
- *   at them; a player under it is hit in melee. Melee can't reach it in the air.
- * - Shield broken: it lands. On the ground it doesn't attack; vines rise beside each player every
- *   three ticks from five ticks in. The first landing lasts 35 ticks (41 for five); later ones end
- *   three ticks after its health drops below the next third. Then it takes off with a full shield.
- * - Enraged (below a third): in the air with no ranged attacks; every 20 ticks a special, then
- *   "The Archive Guardian focuses intently on you!" and ten ticks later 43 damage through prayer.
- *   A charged battery within four tiles takes the beam instead (the player takes 20) and breaks,
- *   taking 40% of the shield; the second break grounds it for good, where it keeps its special,
- *   dives at its target and beams until it dies.
- * Damage other than the beam's, the swoop and the reach of vines, mushrooms and batteries are
- * estimates in the source.
+ * Environmental room logic (mushrooms, vines, batteries, doors, transporters, and Alliance Navigator)
+ * remains under GuardianRoom ownership, while boss combat mechanics are driven via [GuardianCombat] (BossSpec DSL).
  */
 internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) {
     override val key = "GUARDIAN"
@@ -48,6 +28,12 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
     override val announce = true
     override val music = MUSIC
     override val arrival = TfaCoords.RAID_ARRIVAL
+
+    lateinit var guardian: Npc
+        private set
+
+    override val bossNpc: Npc?
+        get() = if (::guardian.isInitialized) guardian else null
 
     /** The Nexus' doors on this level: all shut until the Guardian falls. */
     private val doors = HashMap<Int, Map<String, LocInfo>>()
@@ -57,10 +43,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
     private class Mushroom(val tile: CoordGrid, var loc: LocInfo, var ripe: Boolean = false, var burstAt: Int = 0)
 
     private var phase = Phase.Inert
-    lateinit var guardian: Npc
-
-        private set
-    override val bossNpc: Npc? get() = if (::guardian.isInitialized) guardian else null
     private val batteries = ArrayList<Npc>()
     private val brokenBatteries = HashSet<Npc>()
     private val mushrooms = ArrayList<Mushroom>()
@@ -73,10 +55,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
     private var enraged = false
     private var final = false
     private var batteriesBroken = 0
-    private var attacks = 0
-    private var nextAttack = 0
-    private var nextSwoop = 0
-    private var nextEnrageSpecial = 0
     private var thirdsLeft = 2
     private var takingOff = false
     private var barValue = -1
@@ -90,6 +68,24 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         guardian.faceSquare(raid.toInstance(GUARDIAN_TILE.translateZ(-5)))
         for (tile in BATTERY_TILES) batteries += spawn(NPC_BATTERY_INACTIVE, tile)
         for (section in 1..3) doors[section] = TfaNexus.placeSection(this, section, 0, open = false)
+    }
+
+    override fun clearHazards() {
+        for (mush in mushrooms) removeLoc(mush.loc)
+        mushrooms.clear()
+        for (vine in vines) despawn(vine)
+        vines.clear()
+        brokenBatteries.clear()
+        batteries.clear()
+        landings = 0
+        enraged = false
+        final = false
+        batteriesBroken = 0
+        thirdsLeft = 2
+        takingOff = false
+        barValue = -1
+        nextIdleGraphic = 0
+        phase = Phase.Inert
     }
 
     /** The Guardian has fallen: section 1's doors open on its level, "slightly" then fully. */
@@ -142,37 +138,9 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         for (player in fighters()) deps.bossBar.onOpen(player, guardian)
     }
 
-    // ---------------------------------------------------------------- flying
-
     private fun fly(first: Boolean = false) {
         phase = Phase.Flying
         setHitpoints(guardian, maxShield)
-        attacks = 0
-        nextAttack = now + if (first) 4 else ATTACK
-        nextSwoop = now + 1
-        nextEnrageSpecial = now + if (first) 4 else ATTACK
-    }
-
-    override fun clearHazards() {
-        for (mush in mushrooms) removeLoc(mush.loc)
-        mushrooms.clear()
-        for (vine in vines) despawn(vine)
-        vines.clear()
-        brokenBatteries.clear()
-        batteries.clear()
-        landings = 0
-        enraged = false
-        final = false
-        batteriesBroken = 0
-        attacks = 0
-        nextAttack = 0
-        nextSwoop = 0
-        nextEnrageSpecial = 0
-        thirdsLeft = 2
-        takingOff = false
-        barValue = -1
-        nextIdleGraphic = 0
-        phase = Phase.Inert
     }
 
     override fun tick(token: RoomLifecycle.Active) {
@@ -181,62 +149,19 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
             guardian.spotanim(SPOT_IDLE)
         }
         if (!isStarted) return
-        keepQuiet()
+        for (npc in batteries + vines) if (npc.mode != null) npc.noneMode()
         tickMushrooms()
-        when {
-            phase == Phase.Flying && enraged -> tickEnraged()
-            phase == Phase.Flying -> tickFlying()
-            phase == Phase.Grounded && final -> tickEnraged()
-        }
         syncBar()
     }
 
-    /** The room drives every attack: the NPCs' own combat stays off. */
-    private fun keepQuiet() {
-        for (npc in listOf(guardian) + batteries + vines) if (npc.mode != null) npc.noneMode()
-    }
-
-    private fun tickFlying() {
-        if (now >= nextSwoop && now < nextAttack - 1) maybeSwoop()
-        if (now < nextAttack) return
-        nextAttack = now + ATTACK
-        attacks++
-        val under = fighters().filter { isUnder(it) }
-        if (under.isNotEmpty()) {
-            guardian.anim(SEQ_MELEE)
-            for (player in under) strike(guardian, player, HitType.Melee, MELEE, MELEE_LANDS, MELEE_PRAYED)
-            return
-        }
-        if (attacks % SPECIAL_EVERY == 0) special() else ranged()
-    }
-
-    private fun isUnder(player: Player): Boolean {
-        val dx = player.coords.x - guardian.coords.x
-        val dz = player.coords.z - guardian.coords.z
-        return dx in 0 until SIZE && dz in 0 until SIZE
-    }
+    private fun centre(): CoordGrid = guardian.coords.translate(SIZE / 2, SIZE / 2)
 
     private fun target(): Player? = fighters().randomOrNull()
 
-    private fun centre(): CoordGrid = guardian.coords.translate(SIZE / 2, SIZE / 2)
+    // ---------------------------------------------------------------- BossSpec callbacks
 
-    private fun ranged() {
-        val target = target() ?: return
-        guardian.facePlayer(target)
-        guardian.anim(SEQ_RANGED)
-        guardian.spotanim(SPOT_RANGED_CAST)
-        val targets = if (deps.random.of(100) < RANGED_SPREAD_PERCENT) fighters() else listOf(target)
-        for (player in targets) {
-            projectile(guardian, player, SPOT_RANGED_PROJECTILE, delay = 48, end = 116, angle = 127)
-            // The prayer counts as the attack is thrown; a few miss outright (~13%, captured).
-            val accurate = deps.random.of(100) >= RANGED_MISS_PERCENT
-            strike(guardian, player, HitType.Ranged, RANGED, RANGED_LANDS, RANGED_PRAYED, accurate)
-            later(RANGED_LANDS) { if (player in fighters()) player.spotanim(SPOT_RANGED_HIT, slot = 2) }
-        }
-    }
-
-    /** Two mushrooms per player: one beside them, one three tiles off. */
-    private fun special() {
+    /** Called from "tfa.guardian_special" via BossSpec DSL. */
+    fun triggerSpecial() {
         guardian.anim(SEQ_SPECIAL)
         guardian.spotanim(SPOT_SPECIAL)
         for (player in fighters()) {
@@ -244,42 +169,20 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         }
     }
 
-    /** A free floor tile at exactly [distance] (Chebyshev) from [coords], as a real-map tile. */
-    private fun freeTileAround(coords: CoordGrid, distance: Int): CoordGrid? {
-        val origin = raid.toStatic(coords)
-        val ring = ArrayList<CoordGrid>()
-        for (dx in -distance..distance) {
-            for (dz in -distance..distance) {
-                if (max(abs(dx), abs(dz)) == distance) ring += origin.translate(dx, dz)
-            }
-        }
-        return ring.shuffled().firstOrNull { tile ->
-            TfaLayout.inArchive(tile) &&
-                floorFree(tile) &&
-                !isUnderGuardian(tile) &&
-                vines.none { raid.toStatic(it.coords) == tile } &&
-                mushrooms.none { it.tile == tile }
-        }
+    /** Called from "tfa.guardian_enrage_cycle" via BossSpec DSL. */
+    fun triggerEnrageCycle(target: Player) {
+        triggerSpecial()
+        if (final) later(DIVE_AFTER_SPECIAL) { dive() }
+        later(FOCUS_AFTER_SPECIAL) { focusOn(target) }
     }
 
-    private fun isUnderGuardian(static: CoordGrid): Boolean {
-        val at = raid.toStatic(guardian.coords)
-        return static.x - at.x in 0 until SIZE && static.z - at.z in 0 until SIZE
-    }
-
-    /** Lands a few tiles from a far-off target (the source's estimate of how live picks it). */
-    private fun maybeSwoop() {
+    private fun dive() {
         val target = target() ?: return
-        val centre = centre()
-        val distance = max(abs(target.coords.x - centre.x), abs(target.coords.z - centre.z))
-        if (distance < SWOOP_FROM) return
-        val sx = Integer.signum(centre.x - target.coords.x)
-        val sz = Integer.signum(centre.z - target.coords.z)
-        val landing = target.coords.translate(sx * SWOOP_LAND - SIZE / 2, sz * SWOOP_LAND - SIZE / 2)
+        if (phase != Phase.Grounded) return
+        val landing = target.coords.translate(-SIZE / 2, -SIZE / 2)
         if (!TfaLayout.inArchive(raid.toStatic(landing))) return
         guardian.anim(SEQ_SWOOSH)
         swoopTo(landing)
-        nextSwoop = now + ATTACK * 2
     }
 
     private fun swoopTo(landing: CoordGrid) {
@@ -287,6 +190,49 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         val dx = landing.x - start.x
         val dz = landing.z - start.z
         PathingEntityCommon.exactMove(guardian, start, landing, delay1 = 0, delay2 = SWOOP_CYCLES, dir = angleOf(dx, dz), collision = deps.collision)
+    }
+
+    private fun focusOn(target: Player) {
+        if (!enraged || (phase != Phase.Flying && !(phase == Phase.Grounded && final))) return
+        guardian.facePlayer(target)
+        guardian.anim(SEQ_ENRAGED)
+        guardian.spotanim(SPOT_ENRAGED, slot = 2)
+        target.mes("<col=ef7d00>The Archive Guardian focuses intently on you!</col>")
+        later(BEAM_AFTER_FOCUS) { beam(target) }
+    }
+
+    private fun beam(target: Player) {
+        if (target !in fighters() || (phase != Phase.Flying && !final)) return
+        guardian.faceSquare(target.coords)
+        if (phase == Phase.Grounded) later(1) { if (phase == Phase.Grounded) guardian.resetFaceEntity() }
+        val battery =
+            batteries.firstOrNull { npc ->
+                npc !in brokenBatteries &&
+                    max(abs(npc.coords.x - target.coords.x), abs(npc.coords.z - target.coords.z)) <= BATTERY_REACH
+            }
+        if (battery == null) {
+            damage(guardian, target, BEAM)
+            return
+        }
+        damage(guardian, target, BEAM_ABSORBED)
+        destroyBattery(battery)
+    }
+
+    fun onGuardianLethal() {
+        if (phase == Phase.Dead) return
+        phase = Phase.Dead
+        health = 0
+        guardian.anim(SEQ_DEATH)
+        guardian.spotanim(SPOT_DEATH, height = 200, slot = 2)
+        for (vine in vines.toList()) despawn(vine)
+        vines.clear()
+        later(DEATH) {
+            guardian.transmog(type(NPC_DEAD), Int.MAX_VALUE)
+            for (battery in batteries) despawn(battery)
+            clearMushrooms()
+            complete()
+        }
+        later(HUD_GONE) { closeBossBars() }
     }
 
     // ---------------------------------------------------------------- mushrooms
@@ -325,22 +271,47 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         later(MUSHROOM_GONE) { removeLoc(popped) }
     }
 
+    private fun freeTileAround(coords: CoordGrid, distance: Int): CoordGrid? {
+        val origin = raid.toStatic(coords)
+        val ring = ArrayList<CoordGrid>()
+        for (dx in -distance..distance) {
+            for (dz in -distance..distance) {
+                if (max(abs(dx), abs(dz)) == distance) ring += origin.translate(dx, dz)
+            }
+        }
+        return ring.shuffled().firstOrNull { tile ->
+            TfaLayout.inArchive(tile) &&
+                floorFree(tile) &&
+                !isUnderGuardian(tile) &&
+                vines.none { raid.toStatic(it.coords) == tile } &&
+                mushrooms.none { it.tile == tile }
+        }
+    }
+
+    private fun isUnderGuardian(static: CoordGrid): Boolean {
+        val at = raid.toStatic(guardian.coords)
+        return static.x - at.x in 0 until SIZE && static.z - at.z in 0 until SIZE
+    }
+
     // ---------------------------------------------------------------- the shield and the ground
 
-    /** A hit on one of the room's NPCs: hitpoints never run out here, the room decides. */
+    fun modifyGuardianHit(npc: Npc, hit: HitInfo) {
+        when {
+            phase != Phase.Flying && phase != Phase.Grounded -> hit.damage = 0
+            phase == Phase.Flying && hit.fromPlayer && hit.type == HitType.Melee -> {
+                hit.damage = 0
+                hit.attacker?.mes("It's flying too high to hit using melee.")
+            }
+        }
+        if (hit.damage >= npc.hitpoints) {
+            hit.damage = max(0, npc.hitpoints - 1)
+            if (phase == Phase.Flying) breakShield() else if (phase == Phase.Grounded) onGuardianLethal()
+        }
+    }
+
     override fun modifyHit(npc: Npc, hit: HitInfo) {
         if (npc == guardian) {
-            when {
-                phase != Phase.Flying && phase != Phase.Grounded -> hit.damage = 0
-                phase == Phase.Flying && hit.fromPlayer && hit.type == HitType.Melee -> {
-                    hit.damage = 0
-                    hit.attacker?.mes("It's flying too high to hit using melee.")
-                }
-            }
-            if (hit.damage >= npc.hitpoints) {
-                hit.damage = max(0, npc.hitpoints - 1)
-                if (phase == Phase.Flying) breakShield() else if (phase == Phase.Grounded) die()
-            }
+            modifyGuardianHit(npc, hit)
             return
         }
         if (npc in batteries) {
@@ -348,7 +319,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
                 hit.damage = 0
                 return
             }
-            // Players charge a battery by hitting it (Wiki: "~40% damage to shield"); full, it breaks.
             if (hit.damage >= npc.hitpoints) {
                 hit.damage = max(0, npc.hitpoints - 1)
                 destroyBattery(npc)
@@ -364,11 +334,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         later(LAND_AFTER_BREAK) { land() }
     }
 
-    /**
-     * On the ground. The first landing lasts its captured time; later ones end three ticks after
-     * the health drops below the next third (the last enrages it). After the enraged flight it
-     * lands for good.
-     */
     private fun land() {
         phase = Phase.Grounded
         landings++
@@ -381,10 +346,7 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         guardian.hitpoints = max(1, health)
         thirdsLeft = thirdsAbove(health)
         takingOff = false
-        if (final) {
-            nextEnrageSpecial = now + ENRAGE_CYCLE
-            return
-        }
+        if (final) return
         val window =
             when {
                 landings == 1 && size >= 5 -> FIRST_WINDOW_FIVE
@@ -411,7 +373,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         fly()
     }
 
-    /** A vine beside each player, facing them; it lashes three times and sinks. */
     private fun raiseVines() {
         for (player in fighters()) {
             val tile = freeTileAround(player.coords, 1) ?: continue
@@ -428,7 +389,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
                     for (target in fighters()) {
                         val reach = max(abs(target.coords.x - vine.coords.x), abs(target.coords.z - vine.coords.z))
                         if (reach > VINE_REACH || target.coords.level != vine.coords.level) continue
-                        // Damage with no attacker style, so it doesn't pull auto retaliate onto the vine.
                         val rolled = deps.random.of(0, VINE)
                         damage(vine, target, if (protects(target, HitType.Melee)) (rolled * VINE_PRAYED).toInt() else rolled)
                     }
@@ -442,9 +402,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         }
     }
 
-    // ---------------------------------------------------------------- enraged
-
-    /** On the ground, each third crossed ends the landing three ticks later; the last enrages it. */
     private fun checkThirds() {
         if (final || takingOff) return
         val above = thirdsAbove(health)
@@ -456,58 +413,9 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
             if (phase != Phase.Grounded || landings != landing) return@later
             if (above == 0) {
                 enraged = true
-                nextEnrageSpecial = now + ATTACK
             }
             takeOff()
         }
-    }
-
-    /** Enraged (in the air, then on the ground for good): special, the beam five ticks later. */
-    private fun tickEnraged() {
-        if (now < nextEnrageSpecial) return
-        nextEnrageSpecial = now + ENRAGE_CYCLE
-        special()
-        if (final) later(DIVE_AFTER_SPECIAL) { dive() }
-        later(FOCUS_AFTER_SPECIAL) { focusOn() }
-    }
-
-    /** The final landing's dive at its target. */
-    private fun dive() {
-        val target = target() ?: return
-        if (phase != Phase.Grounded) return
-        val landing = target.coords.translate(-SIZE / 2, -SIZE / 2)
-        if (!TfaLayout.inArchive(raid.toStatic(landing))) return
-        guardian.anim(SEQ_SWOOSH)
-        swoopTo(landing)
-    }
-
-    private fun focusOn() {
-        if (!enraged || (phase != Phase.Flying && !(phase == Phase.Grounded && final))) return
-        val target = target() ?: return
-        guardian.facePlayer(target)
-        guardian.anim(SEQ_ENRAGED)
-        guardian.spotanim(SPOT_ENRAGED, slot = 2)
-        target.mes("<col=ef7d00>The Archive Guardian focuses intently on you!</col>")
-        later(BEAM_AFTER_FOCUS) { beam(target) }
-    }
-
-    /** The beam lands where the player stands; a charged battery close by takes it instead. */
-    private fun beam(target: Player) {
-        if (target !in fighters() || (phase != Phase.Flying && !final)) return
-        guardian.faceSquare(target.coords)
-        if (phase == Phase.Grounded) later(1) { if (phase == Phase.Grounded) guardian.resetFaceEntity() }
-        val battery =
-            batteries.firstOrNull { npc ->
-                npc !in brokenBatteries &&
-                    max(abs(npc.coords.x - target.coords.x), abs(npc.coords.z - target.coords.z)) <= BATTERY_REACH
-            }
-        if (battery == null) {
-            damage(guardian, target, BEAM)
-            return
-        }
-        damage(guardian, target, BEAM_ABSORBED)
-        // The beam fills it at once; its breaking is the battery's.
-        destroyBattery(battery)
     }
 
     private fun destroyBattery(battery: Npc) {
@@ -523,8 +431,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         later(BATTERY_DAMAGE) {
             if (phase != Phase.Flying) return@later
             if (second) {
-                // The second break grounds it at once: the rest of the shield goes, and as much
-                // again from its health (captured: 612 to 524, 342 to 274, 801 to 581).
                 val rest = guardian.hitpoints
                 health = max(1, health - rest)
                 guardian.hitpoints = 1
@@ -536,34 +442,11 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         }
     }
 
-    // ---------------------------------------------------------------- the end
-
-    /** The kill: its death, then seven ticks later the dead Guardian and the batteries gone. */
-    private fun die() {
-        if (phase == Phase.Dead) return
-        phase = Phase.Dead
-        health = 0
-        guardian.anim(SEQ_DEATH)
-        guardian.spotanim(SPOT_DEATH, height = 200, slot = 2)
-        for (vine in vines.toList()) despawn(vine)
-        vines.clear()
-        later(DEATH) {
-            guardian.transmog(type(NPC_DEAD), Int.MAX_VALUE)
-            for (battery in batteries) despawn(battery)
-            clearMushrooms()
-            complete()
-        }
-        later(HUD_GONE) { for (player in roomPlayers()) deps.bossBar.onClose(player, guardian) }
-    }
-
     private fun clearMushrooms() {
         for (mushroom in mushrooms) removeLoc(mushroom.loc)
         mushrooms.clear()
     }
 
-    // ---------------------------------------------------------------- the boss bar
-
-    /** The bar follows the shield in the air and the health on the ground; thirds are checked on health. */
     private fun syncBar() {
         val (current, maximum) =
             when (phase) {
@@ -595,8 +478,10 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         const val NPC_BATTERY_DESTROYED = "npc.tfa_guardian_battery_destroyed"
         const val NPC_TENTACLE = "npc.archive_guardian_tentacle"
 
-        /** Every NPC type the room scripts, for the combat and hit hooks. */
         val NPC_TYPES = listOf(NPC_START, NPC_GUARDIAN, NPC_BATTERY_INACTIVE, NPC_BATTERY_ACTIVE, NPC_TENTACLE)
+
+        fun of(npc: Npc, raids: TfaRaids): GuardianRoom? =
+            raids.raidFor(npc)?.rooms?.get(TfaRaids.GUARDIAN_KEY) as? GuardianRoom
 
         private const val LOC_MUSHROOM_SPAWN = "loc.tfa_guardian_mushroom_spawn"
         private const val LOC_MUSHROOM_ACTIVE = "loc.tfa_guardian_mushroom_active"
@@ -604,8 +489,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
 
         private const val SEQ_SPAWN = "seq.npc_archive_guardian_spawn01"
         private const val SEQ_IDLE = "seq.npc_archive_guardian_idle01"
-        private const val SEQ_RANGED = "seq.npc_archive_guardian_range_attack01"
-        private const val SEQ_MELEE = "seq.npc_archive_guardian_melee_attack01"
         private const val SEQ_SPECIAL = "seq.npc_archive_guardian_special_attack01"
         private const val SEQ_SWOOSH = "seq.npc_archive_guardian_swoosh_attack01"
         private const val SEQ_ENRAGED = "seq.npc_archive_guardian_enraged_phase01"
@@ -620,9 +503,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
 
         private const val SPOT_IDLE = "spotanim.vfx_guardian_spawn_idle_spotanim01"
         private const val SPOT_SPAWN = "spotanim.vfx_guardian_spawn_spotanim01"
-        private const val SPOT_RANGED_CAST = "spotanim.vfx_guardian_ranged_spotanim01"
-        private const val SPOT_RANGED_PROJECTILE = "spotanim.vfx_guardian_ranged_projanim01"
-        private const val SPOT_RANGED_HIT = "spotanim.vfx_guardian_ranged_hitanim01"
         private const val SPOT_SPECIAL = "spotanim.vfx_guardian_special_attack_spotanim01"
         private const val SPOT_ENRAGED = "spotanim.vfx_guardian_enraged_phase_spotanim01"
         private const val SPOT_LAND = "spotanim.vfx_guardian_idletoground_spotanim01"
@@ -636,19 +516,13 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         private const val SYNTH_TENTACLE = 12218
         private const val SYNTH_BATTERY_EXPLODE = 12184
 
-        /** The room's layout (real map, captured). The Guardian is 5x5. */
         private val GUARDIAN_TILE = CoordGrid(4125, 5597, 0)
         private val BATTERY_TILES =
             listOf(CoordGrid(4139, 5592, 0), CoordGrid(4139, 5605, 0), CoordGrid(4114, 5605, 0), CoordGrid(4114, 5592, 0))
         private const val SIZE = 5
 
-        // Timings in ticks (captured unless noted).
         private const val IDLE_GRAPHIC = 3
         private const val TRANSFORM = 5
-        private const val ATTACK = 5
-        private const val SPECIAL_EVERY = 5
-        private const val RANGED_LANDS = 4
-        private const val MELEE_LANDS = 1
         private const val MUSHROOM_RIPENS = 3
         private const val MUSHROOM_FUSE = 2
         private const val MUSHROOM_GONE = 2
@@ -662,7 +536,6 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         private val VINE_ATTACKS = intArrayOf(3, 6, 9)
         private const val VINE_DESPAWN = 12
         private const val VINE_GONE = 13
-        private const val ENRAGE_CYCLE = 20
         private const val FOCUS_AFTER_SPECIAL = 5
         private const val BEAM_AFTER_FOCUS = 10
         private const val BATTERY_DESTROYED = 2
@@ -671,26 +544,16 @@ internal class GuardianRoom(raid: TfaRaid, deps: TfaDeps) : TfaRoom(raid, deps) 
         private const val HUD_GONE = 15
         private const val DIVE_AFTER_SPECIAL = 3
 
-        // Damage: the beam's 43 and 20 are captured, the rest estimates in the source.
-        private const val RANGED = 25
-        private const val RANGED_PRAYED = 0.4
-        private const val RANGED_MISS_PERCENT = 13
-        private const val MELEE = 35
-        private const val MELEE_PRAYED = 0.5
         private const val VINE = 20
         private const val VINE_PRAYED = 0.5
         private const val POISON = 10
         private const val BEAM = 43
         private const val BEAM_ABSORBED = 20
 
-        /** Hitpoints by party size (captured with 2-5): the shield and the batteries; health is twice the shield. */
         private val SHIELD = mapOf(2 to 550, 3 to 800, 4 to 1030, 5 to 1260)
         private val BATTERY = mapOf(2 to 180, 3 to 250, 4 to 330, 5 to 400)
         private const val BATTERY_SHARE = 0.4
-        private const val SWOOP_FROM = 7
-        private const val SWOOP_LAND = 3
         private const val SWOOP_CYCLES = 48
-        private const val RANGED_SPREAD_PERCENT = 22
         private const val BATTERY_REACH = 4
         private const val VINE_REACH = 1
         private const val MUSHROOM_REACH = 1

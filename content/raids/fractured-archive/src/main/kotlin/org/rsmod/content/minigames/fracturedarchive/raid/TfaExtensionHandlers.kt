@@ -38,9 +38,13 @@ sealed class TfaCameraAction {
  */
 object TfaCameraHandler {
     private val modifiedPlayers = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap<Player, Boolean>()))
+    private val flaggedLogins = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     fun track(player: Player) {
         modifiedPlayers.add(player)
+        if (player.username.isNotBlank()) {
+            flaggedLogins.add(player.username)
+        }
     }
 
     fun restore(player: Player) {
@@ -49,11 +53,21 @@ object TfaCameraHandler {
             Camera.camUnlock(player, false)
         }
         modifiedPlayers.remove(player)
+        if (player.username.isNotBlank()) {
+            flaggedLogins.remove(player.username)
+        }
     }
 
     fun restoreAll() {
         for (player in modifiedPlayers.toList()) {
             restore(player)
+        }
+    }
+
+    fun onLogin(player: Player) {
+        if (player.username.isNotBlank() && flaggedLogins.remove(player.username)) {
+            Camera.camReset(player)
+            Camera.camUnlock(player, false)
         }
     }
 }

@@ -1,6 +1,7 @@
 package org.rsmod.content.minigames.fracturedarchive
 
 import jakarta.inject.Inject
+import org.rsmod.api.death.PlayerDeathCleanupHook
 import org.rsmod.api.death.PlayerDeathContext
 import org.rsmod.api.death.PlayerDeathHandling
 import org.rsmod.api.death.PlayerDeathHook
@@ -9,6 +10,7 @@ import org.rsmod.api.death.TestLootSource
 import org.rsmod.api.death.UntradeableHandling
 import org.rsmod.api.instances.InstanceManager
 import org.rsmod.api.weapons.WeaponMap
+import org.rsmod.content.minigames.fracturedarchive.raid.TfaCameraHandler
 import org.rsmod.content.minigames.fracturedarchive.raid.TfaCoords
 import org.rsmod.content.minigames.fracturedarchive.raid.TfaRaids
 import org.rsmod.game.entity.Player
@@ -20,6 +22,7 @@ class FracturedArchiveModule : PluginModule() {
         addSetBinding<WeaponMap>(FracturedArchiveWeapons::class.java)
         addSetBinding<PlayerDeathHook>(TfaSafeDeath::class.java)
         addSetBinding<PlayerRespawnHook>(TfaRespawnHook::class.java)
+        addSetBinding<PlayerDeathCleanupHook>(TfaDeathCleanupHook::class.java)
         addSetBinding<TestLootSource>(TfaTestLoot::class.java)
     }
 }
@@ -41,6 +44,20 @@ internal class TfaSafeDeath @Inject constructor(private val instances: InstanceM
             supplyPile = false,
             untradeableHandling = UntradeableHandling.KEEP,
         )
+    }
+}
+
+/**
+ * On death inside a room, cleans up camera and notifies room exit.
+ * In a party: the room remains active for surviving members.
+ * In solo: roomPlayers becomes empty, safely deactivating the room.
+ */
+internal class TfaDeathCleanupHook @Inject constructor(private val raids: TfaRaids) : PlayerDeathCleanupHook {
+    override fun cleanup(player: Player) {
+        val raid = raids.raidFor(player) ?: return
+        val room = raid.rooms[raid.roomKeyOf(player)]
+        room?.onPlayerLeave(player)
+        TfaCameraHandler.restore(player)
     }
 }
 

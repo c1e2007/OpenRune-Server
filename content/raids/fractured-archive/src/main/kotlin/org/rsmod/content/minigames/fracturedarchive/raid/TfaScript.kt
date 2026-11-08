@@ -4,6 +4,7 @@ import dev.openrune.ServerCacheManager
 import dev.openrune.rscm.RSCM.asRSCM
 import dev.openrune.rscm.RSCMType
 import jakarta.inject.Inject
+import org.rsmod.api.bosses.runtime.BossDeps
 import org.rsmod.api.player.hook.TeleportType
 import org.rsmod.api.player.protect.ProtectedAccess
 import org.rsmod.api.player.vars.intVarBit
@@ -41,12 +42,17 @@ constructor(
     private val raids: TfaRaids,
     private val deps: TfaDeps,
     private val players: PlayerList,
+    private val bossDeps: BossDeps,
 ) : PluginScript() {
     override fun ScriptContext.startup() {
         // The shortcut is a While Guthix Sleeps reward on live; here it's open to everyone.
-        onPlayerLogin { if (player.shortcutUnlocked == 0) player.shortcutUnlocked = 1 }
+        onPlayerLogin {
+            if (player.shortcutUnlocked == 0) player.shortcutUnlocked = 1
+            TfaCameraHandler.onLogin(player)
+        }
         // The Guardian waits in the Archive before the party arrives.
         TfaExtensionHandlers.registerAll(deps.extensionRegistry, deps.collision)
+        GuardianCombat.register(this, bossDeps, raids)
 
         raids.onEntered = { raid, enteringPlayer ->
             val room = room(raid, GUARDIAN)
@@ -86,12 +92,13 @@ constructor(
         onOpNpc2(TfaRoom.NAVIGATOR) { followNavigator() }
 
         // The rooms drive their NPCs' attacks; their own combat stays off.
-        for (name in GuardianRoom.NPC_TYPES + BorkRoom.NPC_TYPES + DreadnothRoom.NPC_TYPES) {
+        val nonCombatNpcs = (GuardianRoom.NPC_TYPES - GuardianRoom.NPC_GUARDIAN) + BorkRoom.NPC_TYPES + DreadnothRoom.NPC_TYPES
+        for (name in nonCombatNpcs) {
             val type = npcType(name)
             onAiOpPlayer2(type) { npc.noneMode() }
             onAiApPlayer2(type) { npc.noneMode() }
         }
-        for (name in GuardianRoom.NPC_TYPES + BorkRoom.NPC_TYPES + DreadnothRoom.NPC_TYPES + HIT_ONLY_TYPES) {
+        for (name in nonCombatNpcs + HIT_ONLY_TYPES) {
             onModifyNpcHit(npcType(name)) {
                 val room = raids.raidFor(npc)?.rooms?.values?.firstOrNull { it.owns(npc) } ?: return@onModifyNpcHit
                 val attacker = if (hit.isFromPlayer) hit.sourceUid?.let { PlayerUid(it).resolve(players) } else null
